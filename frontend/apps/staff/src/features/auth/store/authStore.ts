@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { appQueryClient } from '@/shared/config/queryClient';
 
 export interface User {
   id: number;
@@ -29,8 +30,10 @@ export const useAuthStore = create<AuthState>()(
       setAuth: (user, token) =>
         set({ user, token, isAuthenticated: true, isHydrating: false }),
       setHydrating: (isHydrating) => set({ isHydrating }),
-      logout: () =>
-        set({ user: null, token: null, isAuthenticated: false, isHydrating: false }),
+      logout: () => {
+        appQueryClient.clear();
+        set({ user: null, token: null, isAuthenticated: false, isHydrating: false });
+      },
     }),
     {
       name: 'staff-auth',

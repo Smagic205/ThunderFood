@@ -1,13 +1,12 @@
 import { useEffect } from 'react';
 import { RouterProvider } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { appQueryClient } from './shared/config/queryClient';
 import { router } from './app/router';
 import { ForbiddenNotice } from './shared/components/ui/ForbiddenNotice';
 import { ErrorBoundary } from './shared/components/ui/ErrorBoundary';
 import { useAuthStore } from './features/auth/store/authStore';
 import { authApi } from './features/auth/api/auth';
-
-const queryClient = new QueryClient();
 
 let staffBootstrapPromise: Promise<void> | null = null;
 
@@ -52,7 +51,7 @@ function App() {
 
   return (
     <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
+      <QueryClientProvider client={appQueryClient}>
         {needsBootstrap || isHydrating ? (
           <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }} role="status">
             <span>Đang khôi phục phiên nhân viên...</span>

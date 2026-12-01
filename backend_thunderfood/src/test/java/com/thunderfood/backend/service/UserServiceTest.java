@@ -1,5 +1,6 @@
 package com.thunderfood.backend.service;
 
+import com.thunderfood.backend.dto.user.ChangePasswordRequest;
 import com.thunderfood.backend.dto.user.CustomerProfileResponse;
 import com.thunderfood.backend.dto.user.UpdateCustomerProfileRequest;
 import com.thunderfood.backend.entity.Role;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -33,6 +35,9 @@ class UserServiceTest {
 
     @Mock
     private CloudinaryService cloudinaryService;
+
+    @Mock
+    private PasswordEncoder passwordEncoder;
 
     @InjectMocks
     private UserServiceImpl userService;
@@ -163,6 +168,58 @@ class UserServiceTest {
         );
 
         assertThrows(ResourceNotFoundException.class, () -> userService.updateAvatar(999L, file));
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Đổi mật khẩu thành công cho tài khoản LOCAL")
+    void changePassword_Success() {
+        mockUser.setPasswordHash("encoded-old");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
+        when(passwordEncoder.matches("OldPass@123", "encoded-old")).thenReturn(true);
+        when(passwordEncoder.matches("NewPass@123", "encoded-old")).thenReturn(false);
+        when(passwordEncoder.encode("NewPass@123")).thenReturn("encoded-new");
+
+        ChangePasswordRequest request = ChangePasswordRequest.builder()
+                .currentPassword("OldPass@123")
+                .newPassword("NewPass@123")
+                .build();
+
+        userService.changePassword(1L, request);
+
+        assertEquals("encoded-new", mockUser.getPasswordHash());
+        verify(userRepository).save(mockUser);
+    }
+
+    @Test
+    @DisplayName("Đổi mật khẩu thất bại khi mật khẩu hiện tại không đúng")
+    void changePassword_WrongCurrentPassword() {
+        mockUser.setPasswordHash("encoded-old");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
+        when(passwordEncoder.matches("WrongPass@1", "encoded-old")).thenReturn(false);
+
+        ChangePasswordRequest request = ChangePasswordRequest.builder()
+                .currentPassword("WrongPass@1")
+                .newPassword("NewPass@123")
+                .build();
+
+        assertThrows(IllegalArgumentException.class, () -> userService.changePassword(1L, request));
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Đổi mật khẩu bị từ chối với tài khoản Google OAuth")
+    void changePassword_GoogleUserRejected() {
+        mockUser.setAuthProvider("GOOGLE");
+        mockUser.setPasswordHash(null);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
+
+        ChangePasswordRequest request = ChangePasswordRequest.builder()
+                .currentPassword("OldPass@123")
+                .newPassword("NewPass@123")
+                .build();
+
+        assertThrows(IllegalArgumentException.class, () -> userService.changePassword(1L, request));
         verify(userRepository, never()).save(any());
     }
 }

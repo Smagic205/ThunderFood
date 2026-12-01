@@ -3,6 +3,7 @@ package com.thunderfood.backend.service;
 import com.thunderfood.backend.dto.auth.RegisterRequest;
 import com.thunderfood.backend.dto.common.PageResponse;
 import com.thunderfood.backend.dto.staff.StaffAccountResponse;
+import com.thunderfood.backend.dto.user.ChangePasswordRequest;
 import com.thunderfood.backend.dto.user.CustomerProfileResponse;
 import com.thunderfood.backend.dto.user.UpdateCustomerProfileRequest;
 import com.thunderfood.backend.dto.user.UpdateUserRoleRequest;
@@ -20,6 +21,8 @@ public interface UserService {
     CustomerProfileResponse updateCustomerProfile(Long userId, UpdateCustomerProfileRequest request);
 
     CustomerProfileResponse updateAvatar(Long userId, MultipartFile file);
+
+    void changePassword(Long userId, ChangePasswordRequest request);
 
     StaffAccountResponse createStaffAccount(RegisterRequest request);
 

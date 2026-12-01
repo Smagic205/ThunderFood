@@ -108,7 +108,7 @@ export const AccountLayout = () => {
               <NavLink
                 key={item.to}
                 to={item.to}
-                className={({ isActive }) => (isActive ? 'on' : '')}
+                className={({ isActive }: { isActive: boolean }) => (isActive ? 'on' : '')}
                 end={item.to === '/account/profile'}
               >
                 <Icon size={20} className="ic" />

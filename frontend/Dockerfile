@@ -7,6 +7,8 @@ WORKDIR /app
 
 # Tham số nhận diện ứng dụng cần build (mặc định là 'web', có thể là 'admin' hoặc 'staff')
 ARG APP_NAME=web
+ARG VITE_API_URL=/api
+ENV VITE_API_URL=${VITE_API_URL}
 
 # Copy các file cấu hình và quản lý workspace để tận dụng cache layer
 COPY package.json package-lock.json ./

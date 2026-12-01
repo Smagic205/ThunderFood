@@ -7,6 +7,20 @@ interface ApiResponse<T> {
   data: T;
 }
 
+export interface ServiceWardPagination {
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  hasNext: boolean;
+  hasPrevious: boolean;
+}
+
+export interface ServiceWardPageResponse {
+  content: ServiceWard[];
+  pagination: ServiceWardPagination;
+}
+
 export const settingsApi = {
   getAllSettings: async (): Promise<SystemSetting[]> => {
     const res = await axiosClient.get<ApiResponse<SystemSetting[]>>('/admin/settings');
@@ -32,13 +46,8 @@ export const settingsApi = {
     return res.data.data;
   },
 
-  getWards: async (params: ServiceWardFilterParams = {}) => {
-    const res = await axiosClient.get<ApiResponse<{
-      content: ServiceWard[];
-      totalElements: number;
-      totalPages: number;
-      pageNumber: number;
-    }>>('/admin/wards', {
+  getWards: async (params: ServiceWardFilterParams = {}): Promise<ServiceWardPageResponse> => {
+    const res = await axiosClient.get<ApiResponse<ServiceWardPageResponse>>('/admin/wards', {
       params: {
         district: params.district && params.district !== 'ALL' ? params.district : undefined,
         keyword: params.keyword || undefined,
@@ -51,7 +60,17 @@ export const settingsApi = {
     if (!res.data?.success || !data || !Array.isArray(data.content)) {
       throw new Error(res.data?.message || 'Không thể tải danh sách phường/xã');
     }
-    return data;
+    return {
+      content: data.content,
+      pagination: data.pagination ?? {
+        page: params.page ?? 0,
+        size: params.size ?? 15,
+        totalElements: data.content.length,
+        totalPages: 1,
+        hasNext: false,
+        hasPrevious: false,
+      },
+    };
   },
 
   updateShippingFee: async (id: number, shippingFee: number): Promise<ServiceWard> => {

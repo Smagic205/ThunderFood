@@ -5,6 +5,7 @@ import com.thunderfood.backend.dto.auth.RegisterRequest;
 import com.thunderfood.backend.dto.common.PageResponse;
 import com.thunderfood.backend.dto.staff.StaffAccountResponse;
 import com.thunderfood.backend.dto.upload.ImageUploadResponse;
+import com.thunderfood.backend.dto.user.ChangePasswordRequest;
 import com.thunderfood.backend.dto.user.CustomerProfileResponse;
 import com.thunderfood.backend.dto.user.UpdateCustomerProfileRequest;
 import com.thunderfood.backend.dto.user.UpdateUserRoleRequest;
@@ -118,6 +119,31 @@ public class UserServiceImpl implements UserService {
                 .orElse(addresses.isEmpty() ? null : addresses.get(0));
 
         return CustomerProfileResponse.fromEntity(updatedUser, defaultAddress, addresses);
+    }
+
+    @Override
+    @Transactional
+    public void changePassword(Long userId, ChangePasswordRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin người dùng với ID: " + userId));
+
+        if ("GOOGLE".equalsIgnoreCase(user.getAuthProvider())
+                || user.getPasswordHash() == null
+                || user.getPasswordHash().isBlank()) {
+            throw new IllegalArgumentException("Tài khoản đăng nhập qua Google không hỗ trợ đổi mật khẩu cục bộ");
+        }
+
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
+            throw new IllegalArgumentException("Mật khẩu hiện tại không chính xác");
+        }
+
+        if (passwordEncoder.matches(request.getNewPassword(), user.getPasswordHash())) {
+            throw new IllegalArgumentException("Mật khẩu mới không được trùng với mật khẩu hiện tại");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+        log.info("Đổi mật khẩu thành công cho userId={}", userId);
     }
 
     @Override

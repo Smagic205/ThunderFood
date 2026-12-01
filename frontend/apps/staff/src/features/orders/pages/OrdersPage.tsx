@@ -37,13 +37,6 @@ const formatDate = (dateStr?: string | null): string => {
   }
 };
 
-const normalizeWardName = (value: string) => value
-  .replace(/^(phường|xã)\s+/i, '')
-  .trim()
-  .normalize('NFD')
-  .replace(/[\u0300-\u036f]/g, '')
-  .toLocaleLowerCase('vi');
-
 export const OrdersPage = () => {
   const queryClient = useQueryClient();
 
@@ -202,14 +195,15 @@ export const OrdersPage = () => {
   const pagination = ordersData?.pagination;
   const totalCount = pagination?.totalElements ?? 0;
 
-  // Prepare ward options
+  // Prepare ward options (value = wardName to match backend wardJoin.wardName, label = displayName)
   const wardOptions = serviceWards
-    .map((ward) => [
-      normalizeWardName(ward.wardName),
-      ward.displayName || `${ward.type === 'XA' ? 'Xã' : 'Phường'} ${ward.wardName}`,
-    ] as const)
-    .filter(([key]) => Boolean(key))
-    .sort((a, b) => a[1].localeCompare(b[1], 'vi'));
+    .map((ward) => ({
+      id: ward.id,
+      value: ward.wardName?.trim() || '',
+      label: ward.displayName || `${ward.type === 'XA' ? 'Xã' : 'Phường'} ${ward.wardName}`,
+    }))
+    .filter((option) => Boolean(option.value))
+    .sort((a, b) => a.label.localeCompare(b.label, 'vi'));
 
   return (
     <>
@@ -278,8 +272,8 @@ export const OrdersPage = () => {
             onChange={(e) => handleWardChange(e.target.value)}
           >
             <option value="ALL">Tất cả Phường/Xã</option>
-            {wardOptions.map(([key, label]) => (
-              <option key={key} value={label}>{label}</option>
+            {wardOptions.map((ward) => (
+              <option key={ward.id} value={ward.value}>{ward.label}</option>
             ))}
           </select>
 

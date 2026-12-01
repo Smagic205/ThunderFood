@@ -2,7 +2,7 @@ export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'DELIVERING' | 'DELIVERED' |
 
 export type OrderFilterTab = 'ALL' | OrderStatus;
 
-export type PaymentMethod = 'COD' | 'VNPAY' | 'MOMO' | 'STRIPE';
+export type PaymentMethod = 'COD' | 'SEPAY' | 'VNPAY' | 'MOMO' | 'STRIPE';
 
 export type PaymentStatus = 'UNPAID' | 'PAID' | 'REFUNDED';
 

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { appQueryClient } from '@/shared/config/queryClient';
 
 // Clean up any legacy raw accessToken key if present from older builds
 if (typeof window !== 'undefined') {
@@ -74,6 +75,7 @@ export const useAuthStore = create<AuthState>()(
             : null,
         })),
       logout: () => {
+        appQueryClient.clear();
         set({
           user: null,
           accessToken: null,

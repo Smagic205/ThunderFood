@@ -2,6 +2,7 @@ package com.thunderfood.backend.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.thunderfood.backend.config.security.UserDetailsImpl;
+import com.thunderfood.backend.dto.user.ChangePasswordRequest;
 import com.thunderfood.backend.dto.user.CustomerProfileResponse;
 import com.thunderfood.backend.dto.user.UpdateCustomerProfileRequest;
 import com.thunderfood.backend.entity.Role;
@@ -203,6 +204,42 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.message", is("Bạn không có quyền truy cập hoặc chỉnh sửa thông tin của người dùng khác")));
 
         verify(userService, never()).updateAvatar(eq(2L), any());
+    }
+
+    @Test
+    @DisplayName("PUT /api/v1/users/change-password đổi mật khẩu thành công")
+    void testChangePassword_Success() throws Exception {
+        ChangePasswordRequest request = ChangePasswordRequest.builder()
+                .currentPassword("OldPass@123")
+                .newPassword("NewPass@123")
+                .build();
+
+        doNothing().when(userService).changePassword(eq(1L), any(ChangePasswordRequest.class));
+
+        mockMvc.perform(put("/api/v1/users/change-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success", is(true)));
+
+        verify(userService).changePassword(eq(1L), any(ChangePasswordRequest.class));
+    }
+
+    @Test
+    @DisplayName("PUT /api/v1/users/change-password trả về 400 khi mật khẩu mới không đạt yêu cầu")
+    void testChangePassword_WeakPassword_ReturnsBadRequest() throws Exception {
+        ChangePasswordRequest request = ChangePasswordRequest.builder()
+                .currentPassword("OldPass@123")
+                .newPassword("weakpass")
+                .build();
+
+        mockMvc.perform(put("/api/v1/users/change-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success", is(false)));
+
+        verify(userService, never()).changePassword(any(), any());
     }
 }
 

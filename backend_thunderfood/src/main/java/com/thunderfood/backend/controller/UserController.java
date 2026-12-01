@@ -3,6 +3,7 @@ package com.thunderfood.backend.controller;
 import com.thunderfood.backend.config.security.SecurityUtils;
 import com.thunderfood.backend.config.security.UserDetailsImpl;
 import com.thunderfood.backend.dto.ApiResponse;
+import com.thunderfood.backend.dto.user.ChangePasswordRequest;
 import com.thunderfood.backend.dto.user.CustomerProfileResponse;
 import com.thunderfood.backend.dto.user.UpdateCustomerProfileRequest;
 import com.thunderfood.backend.service.UserService;
@@ -63,6 +64,20 @@ public class UserController {
         Long userId = getAuthenticatedUserId(userDetails);
         CustomerProfileResponse response = userService.updateAvatar(userId, file);
         return ResponseEntity.ok(ApiResponse.success("Cập nhật ảnh đại diện thành công", response));
+    }
+
+    /**
+     * Đổi mật khẩu cho người dùng đang đăng nhập (tài khoản LOCAL)
+     */
+    @PutMapping("/change-password")
+    @Operation(summary = "Đổi mật khẩu cho người dùng đang đăng nhập")
+    public ResponseEntity<ApiResponse<Void>> changePassword(
+            @Valid @RequestBody ChangePasswordRequest request,
+            @AuthenticationPrincipal UserDetailsImpl userDetails
+    ) {
+        Long userId = getAuthenticatedUserId(userDetails);
+        userService.changePassword(userId, request);
+        return ResponseEntity.ok(ApiResponse.success("Đổi mật khẩu thành công", null));
     }
 
 

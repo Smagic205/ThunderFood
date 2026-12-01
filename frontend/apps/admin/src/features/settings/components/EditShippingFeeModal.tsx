@@ -6,7 +6,7 @@ interface EditShippingFeeModalProps {
   isOpen: boolean;
   ward: ServiceWard | null;
   onClose: () => void;
-  onSave: (id: number, fee: number) => Promise<any> | void;
+  onSave: (id: number, fee: number) => Promise<unknown> | void;
   isSubmitting?: boolean;
 }
 
@@ -27,11 +27,22 @@ export const EditShippingFeeModal: React.FC<EditShippingFeeModalProps> = ({
     setError('');
   }, [ward, isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isSubmitting) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, isSubmitting, onClose]);
+
   if (!isOpen || !ward) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (fee < 0) {
+    if (fee < 0 || Number.isNaN(fee)) {
       setError('Phí giao hàng không được âm');
       return;
     }
@@ -40,8 +51,8 @@ export const EditShippingFeeModal: React.FC<EditShippingFeeModalProps> = ({
       setError('');
       await onSave(ward.id, fee);
       onClose();
-    } catch (err: any) {
-      setError(err?.message || 'Có lỗi xảy ra khi cập nhật phí');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Có lỗi xảy ra khi cập nhật phí');
     }
   };
 
@@ -100,13 +111,13 @@ export const EditShippingFeeModal: React.FC<EditShippingFeeModalProps> = ({
               </span>
             </div>
           </div>
-          <button className="ibtn" onClick={onClose} style={{ color: 'var(--muted, #94a3b8)' }}>
+          <button type="button" className="ibtn" onClick={onClose} disabled={isSubmitting} aria-label="Đóng" style={{ color: 'var(--muted, #94a3b8)' }}>
             <X size={18} />
           </button>
         </div>
 
         {error && (
-          <div style={{ color: '#f87171', fontSize: '13px', marginBottom: '12px' }}>
+          <div role="alert" style={{ color: '#f87171', fontSize: '13px', marginBottom: '12px' }}>
             {error}
           </div>
         )}

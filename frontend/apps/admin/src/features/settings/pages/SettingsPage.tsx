@@ -45,13 +45,14 @@ export const SettingsPage: React.FC = () => {
   };
 
   // Query: System Settings
-  const { data: settingsData = [], isLoading: isLoadingSettings, isError: isSettingsError, refetch: refetchSettings } = useQuery<SystemSetting[]>({
+  const { data: settingsData, isLoading: isLoadingSettings, isError: isSettingsError, refetch: refetchSettings } = useQuery<SystemSetting[]>({
     queryKey: ['admin-settings'],
     queryFn: settingsApi.getAllSettings,
     staleTime: 60 * 1000,
   });
 
   useEffect(() => {
+    if (!settingsData) return;
     const map: Record<string, string> = {};
     settingsData.forEach((setting) => { map[setting.key] = setting.value; });
     setFormSettings(map);
@@ -79,8 +80,8 @@ export const SettingsPage: React.FC = () => {
   });
 
   const wards = wardsData?.content || [];
-  const totalWards = wardsData?.totalElements || 0;
-  const totalWardPages = wardsData?.totalPages || 1;
+  const totalWards = wardsData?.pagination?.totalElements ?? 0;
+  const totalWardPages = wardsData?.pagination?.totalPages ?? 1;
 
   // Mutation: Save System Settings
   const saveSettingsMutation = useMutation({
@@ -658,7 +659,7 @@ export const SettingsPage: React.FC = () => {
             isOpen={!!editingWard}
             ward={editingWard}
             onClose={() => setEditingWard(null)}
-            onSave={(id, fee) => updateFeeMutation.mutate({ id, fee })}
+            onSave={(id, fee) => updateFeeMutation.mutateAsync({ id, fee })}
             isSubmitting={updateFeeMutation.isPending}
           />
         </div>

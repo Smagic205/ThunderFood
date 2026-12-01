@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { appQueryClient } from '@/shared/config/queryClient';
 
 // Xóa sạch token cũ nếu từng lưu trong localStorage
 if (typeof window !== 'undefined') {
@@ -39,6 +40,7 @@ export const useAuthStore = create<AuthState>()(
         set({ user, accessToken, isAuthenticated: true, isHydrating: false }),
       setHydrating: (isHydrating) => set({ isHydrating }),
       logout: () => {
+        appQueryClient.clear();
         if (typeof window !== 'undefined') {
           try {
             sessionStorage.removeItem('thunderfood-admin-auth');

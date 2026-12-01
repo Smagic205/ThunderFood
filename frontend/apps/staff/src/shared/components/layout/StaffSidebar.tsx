@@ -27,27 +27,27 @@ export const StaffSidebar = () => {
       </Link>
       
       <div className="grp">Điều phối</div>
-      <NavLink to="/orders" className={({ isActive }) => (isActive ? 'on' : '')}>
+      <NavLink to="/orders" className={({ isActive }: { isActive: boolean }) => (isActive ? 'on' : '')}>
         <Receipt size={20} />
         <span>Tiếp nhận đơn</span>
       </NavLink>
-      <NavLink to="/packages" className={({ isActive }) => (isActive ? 'on' : '')}>
+      <NavLink to="/packages" className={({ isActive }: { isActive: boolean }) => (isActive ? 'on' : '')}>
         <Box size={20} />
         <span>Gói hàng chờ giao</span>
       </NavLink>
 
       <div className="grp">Giao hàng</div>
-      <NavLink to="/my-package" className={({ isActive }) => (isActive ? 'on' : '')}>
+      <NavLink to="/my-package" className={({ isActive }: { isActive: boolean }) => (isActive ? 'on' : '')}>
         <Truck size={20} />
         <span>Gói đơn của tôi</span>
       </NavLink>
 
       <div className="grp">Khách hàng</div>
-      <NavLink to="/reviews" className={({ isActive }) => (isActive ? 'on' : '')}>
+      <NavLink to="/reviews" className={({ isActive }: { isActive: boolean }) => (isActive ? 'on' : '')}>
         <MessageSquare size={20} />
         <span>Phản hồi đánh giá</span>
       </NavLink>
-      <NavLink to="/notifications" className={({ isActive }) => (isActive ? 'on' : '')}>
+      <NavLink to="/notifications" className={({ isActive }: { isActive: boolean }) => (isActive ? 'on' : '')}>
         <Bell size={20} />
         <span>Thông báo</span>
       </NavLink>

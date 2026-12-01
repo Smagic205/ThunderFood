@@ -27,6 +27,12 @@ export interface UpdateProfilePayload {
   avatarUrl?: string | null;
 }
 
+/** Khớp ChangePasswordRequest của backend */
+export interface ChangePasswordPayload {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export const userApi = {
   /**
    * GET /api/v1/users/profile
@@ -69,5 +75,16 @@ export const userApi = {
       throw new Error(res.data.message || 'Không thể tải lên ảnh đại diện');
     }
     return res.data.data;
+  },
+
+  /**
+   * PUT /api/v1/users/change-password
+   * Đổi mật khẩu cho tài khoản LOCAL đang đăng nhập
+   */
+  changePassword: async (payload: ChangePasswordPayload): Promise<void> => {
+    const res = await axiosClient.put<ApiResponse<null>>('/v1/users/change-password', payload);
+    if (!res.data.success) {
+      throw new Error(res.data.message || 'Không thể đổi mật khẩu');
+    }
   },
 };

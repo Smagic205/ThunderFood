@@ -42,19 +42,21 @@
 /* ========================================
    Base Reset
    ======================================== */
-*, *::before, *::after {
-  box-sizing: border-box;
-}
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
 
-body {
-  margin: 0;
-  font-family: var(--f-body, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  background: var(--bg, var(--admin-bg));
-  color: var(--ink, var(--admin-text));
-  line-height: 1.5;
-  transition: background-color 0.25s ease, color 0.25s ease;
+  body {
+    margin: 0;
+    font-family: var(--f-body, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background: var(--bg, var(--admin-bg));
+    color: var(--ink, var(--admin-text));
+    line-height: 1.5;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
 }
 
 /* ========================================

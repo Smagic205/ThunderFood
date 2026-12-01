@@ -302,10 +302,10 @@ export const Header = () => {
             </span>
           </Link>
           <nav className="nav" aria-label="Điều hướng chính">
-            <NavLink to="/" className={({ isActive }) => (isActive ? 'on' : '')} end>Trang chủ</NavLink>
-            <NavLink to="/menu" className={({ isActive }) => (isActive && !window.location.search.includes('sort=best') ? 'on' : '')}>Thực đơn</NavLink>
+            <NavLink to="/" className={({ isActive }: { isActive: boolean }) => (isActive ? 'on' : '')} end>Trang chủ</NavLink>
+            <NavLink to="/menu" className={({ isActive }: { isActive: boolean }) => (isActive && !window.location.search.includes('sort=best') ? 'on' : '')}>Thực đơn</NavLink>
             <NavLink to="/menu?sort=best" className={() => (window.location.search.includes('sort=best') ? 'on' : '')}>Bán chạy</NavLink>
-            <NavLink to="/support" className={({ isActive }) => (isActive ? 'on' : '')}>Hỗ trợ</NavLink>
+            <NavLink to="/support" className={({ isActive }: { isActive: boolean }) => (isActive ? 'on' : '')}>Hỗ trợ</NavLink>
           </nav>
           <FoodSearch
             id="header-food-search-desktop"

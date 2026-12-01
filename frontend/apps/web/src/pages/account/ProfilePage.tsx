@@ -187,8 +187,8 @@ export const ProfilePage = () => {
     }
   };
 
-  // Cập nhật mật khẩu
-  const handleChangePassword = (e: React.FormEvent) => {
+  // Cập nhật mật khẩu — gọi thật backend PUT /v1/users/change-password
+  const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     const errors: { current?: string; new?: string; confirm?: string } = {};
 
@@ -196,8 +196,9 @@ export const ProfilePage = () => {
       errors.current = 'Vui lòng nhập mật khẩu hiện tại';
     }
 
-    if (!newPassword || newPassword.length < 8) {
-      errors.new = 'Mật khẩu mới cần ít nhất 8 ký tự';
+    const passwordPattern = /^(?=.*[A-Z])(?=.*[@#$%^&+=!_]).{8,64}$/;
+    if (!newPassword || !passwordPattern.test(newPassword)) {
+      errors.new = 'Mật khẩu mới phải từ 8-64 ký tự, gồm ít nhất 1 chữ hoa và 1 ký tự đặc biệt (@#$%^&+=!_)';
     }
 
     if (newPassword !== confirmPassword) {
@@ -208,14 +209,25 @@ export const ProfilePage = () => {
     if (Object.keys(errors).length > 0) return;
 
     setIsChangingPw(true);
-    setTimeout(() => {
-      setIsChangingPw(false);
+    try {
+      await userApi.changePassword({
+        currentPassword,
+        newPassword,
+      });
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       setPwErrors({});
       showToast('Đã cập nhật mật khẩu thành công');
-    }, 500);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Đổi mật khẩu thất bại, vui lòng thử lại';
+      if (msg.toLowerCase().includes('hiện tại')) {
+        setPwErrors({ current: msg });
+      }
+      showToast(msg, 'error');
+    } finally {
+      setIsChangingPw(false);
+    }
   };
 
   const getInitials = (name?: string) => {

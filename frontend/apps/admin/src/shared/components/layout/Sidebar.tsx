@@ -55,55 +55,55 @@ export const Sidebar = () => {
       </Link>
 
       <div className="grp">Vận hành</div>
-      <NavLink to="/admin" end className={({ isActive }) => (isActive ? 'on' : '')}>
+      <NavLink to="/admin" end className={({ isActive }: { isActive: boolean }) => (isActive ? 'on' : '')}>
         <LayoutDashboard size={20} />
         <span>Tổng quan</span>
       </NavLink>
-      <NavLink to="/admin/orders" className={({ isActive }) => (isActive ? 'on' : '')}>
+      <NavLink to="/admin/orders" className={({ isActive }: { isActive: boolean }) => (isActive ? 'on' : '')}>
         <Receipt size={20} />
         <span>Theo dõi đơn hàng</span>
       </NavLink>
-      <NavLink to="/admin/packages" className={({ isActive }) => (isActive ? 'on' : '')}>
+      <NavLink to="/admin/packages" className={({ isActive }: { isActive: boolean }) => (isActive ? 'on' : '')}>
         <Package size={20} />
         <span>Gói hàng</span>
       </NavLink>
-      <NavLink to="/admin/products" className={({ isActive }) => (isActive ? 'on' : '')}>
+      <NavLink to="/admin/products" className={({ isActive }: { isActive: boolean }) => (isActive ? 'on' : '')}>
         <Utensils size={20} />
         <span>Sản phẩm</span>
       </NavLink>
-      <NavLink to="/admin/categories" className={({ isActive }) => (isActive ? 'on' : '')}>
+      <NavLink to="/admin/categories" className={({ isActive }: { isActive: boolean }) => (isActive ? 'on' : '')}>
         <LayoutGrid size={20} />
         <span>Danh mục</span>
       </NavLink>
 
       <div className="grp">Con người</div>
-      <NavLink to="/admin/customers" className={({ isActive }) => (isActive ? 'on' : '')}>
+      <NavLink to="/admin/customers" className={({ isActive }: { isActive: boolean }) => (isActive ? 'on' : '')}>
         <Users size={20} />
         <span>Khách hàng</span>
       </NavLink>
-      <NavLink to="/admin/staffs" className={({ isActive }) => (isActive ? 'on' : '')}>
+      <NavLink to="/admin/staffs" className={({ isActive }: { isActive: boolean }) => (isActive ? 'on' : '')}>
         <Shield size={20} />
         <span>Nhân viên</span>
       </NavLink>
-      <NavLink to="/admin/reviews" className={({ isActive }) => (isActive ? 'on' : '')}>
+      <NavLink to="/admin/reviews" className={({ isActive }: { isActive: boolean }) => (isActive ? 'on' : '')}>
         <Star size={20} />
         <span>Đánh giá</span>
       </NavLink>
-      <NavLink to="/admin/vouchers" className={({ isActive }) => (isActive ? 'on' : '')}>
+      <NavLink to="/admin/vouchers" className={({ isActive }: { isActive: boolean }) => (isActive ? 'on' : '')}>
         <Percent size={20} />
         <span>Khuyến mãi</span>
       </NavLink>
 
       <div className="grp">Hệ thống</div>
-      <NavLink to="/admin/notifications" className={({ isActive }) => (isActive ? 'on' : '')}>
+      <NavLink to="/admin/notifications" className={({ isActive }: { isActive: boolean }) => (isActive ? 'on' : '')}>
         <Bell size={20} />
         <span>Thông báo</span>
       </NavLink>
-      <NavLink to="/admin/banners" className={({ isActive }) => (isActive ? 'on' : '')}>
+      <NavLink to="/admin/banners" className={({ isActive }: { isActive: boolean }) => (isActive ? 'on' : '')}>
         <ImageIcon size={20} />
         <span>Banner</span>
       </NavLink>
-      <NavLink to="/admin/settings" className={({ isActive }) => (isActive ? 'on' : '')}>
+      <NavLink to="/admin/settings" className={({ isActive }: { isActive: boolean }) => (isActive ? 'on' : '')}>
         <Sliders size={20} />
         <span>Cấu hình</span>
       </NavLink>
