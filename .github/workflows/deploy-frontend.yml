@@ -7,14 +7,47 @@ on:
     paths:
       - 'frontend/**'
       - '.github/workflows/deploy-frontend.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
+  validate-before-deploy:
+    name: Lint, Test & Build Check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run Linter (oxlint)
+        run: npm run lint
+
+      - name: Run Automated Tests (Vitest)
+        run: npm run test
+
   build-and-push-frontend:
-    name: Build & Push Frontend Images to GitHub Packages
+    name: Build, Scan & Push Frontend Images to GitHub Packages
+    needs: validate-before-deploy
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
+      security-events: write
 
     steps:
       - name: Checkout code
@@ -72,6 +105,15 @@ jobs:
           tags: |
             ghcr.io/${{ steps.repo_owner.outputs.OWNER }}/thunderfood-staff:latest
             ghcr.io/${{ steps.repo_owner.outputs.OWNER }}/thunderfood-staff:${{ github.sha }}
+
+      - name: Run Trivy vulnerability scanner (Web)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ghcr.io/${{ steps.repo_owner.outputs.OWNER }}/thunderfood-web:${{ github.sha }}
+          format: table
+          exit-code: '0'
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
 
       # 4. Trigger Webhook deploy nếu có cấu hình secret
       - name: Trigger Frontend Deploy Hook

@@ -1,23 +1,37 @@
+import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { StaffLayout } from '@/shared/components/layout/StaffLayout';
-import { LoginPage } from '@/features/auth/pages/LoginPage';
-import { ForgotPage } from '@/features/auth/pages/ForgotPage';
-import { OrdersPage } from '@/features/orders/pages/OrdersPage';
-import { PackagesPage } from '@/features/packages/pages/PackagesPage';
-import { MyPackagePage } from '@/features/packages/pages/MyPackagePage';
-import { ReviewsPage } from '@/features/reviews/pages/ReviewsPage';
-import { NotificationsPage } from '@/features/notifications/pages/NotificationsPage';
 
-// Fallback component until we implement real pages
+const LoginPage = lazy(() => import('@/features/auth/pages/LoginPage').then((m) => ({ default: m.LoginPage })));
+const ForgotPage = lazy(() => import('@/features/auth/pages/ForgotPage').then((m) => ({ default: m.ForgotPage })));
+const OrdersPage = lazy(() => import('@/features/orders/pages/OrdersPage').then((m) => ({ default: m.OrdersPage })));
+const PackagesPage = lazy(() => import('@/features/packages/pages/PackagesPage').then((m) => ({ default: m.PackagesPage })));
+const MyPackagePage = lazy(() => import('@/features/packages/pages/MyPackagePage').then((m) => ({ default: m.MyPackagePage })));
+const ReviewsPage = lazy(() => import('@/features/reviews/pages/ReviewsPage').then((m) => ({ default: m.ReviewsPage })));
+const NotificationsPage = lazy(() => import('@/features/notifications/pages/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
+
+const AuthFallback = () => (
+  <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }} role="status">
+    <span>Đang tải...</span>
+  </div>
+);
 
 export const router = createBrowserRouter([
   {
     path: '/login',
-    element: <LoginPage />,
+    element: (
+      <Suspense fallback={<AuthFallback />}>
+        <LoginPage />
+      </Suspense>
+    ),
   },
   {
     path: '/forgot',
-    element: <ForgotPage />,
+    element: (
+      <Suspense fallback={<AuthFallback />}>
+        <ForgotPage />
+      </Suspense>
+    ),
   },
   {
     path: '/register',

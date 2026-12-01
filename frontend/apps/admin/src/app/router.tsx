@@ -1,30 +1,45 @@
+import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { AdminLayout } from '@/shared/components/layout/AdminLayout';
 import { AdminRoute } from '@/shared/components/layout/AdminRoute';
-import { LoginPage } from '@/features/auth/pages/LoginPage';
-import { ForgotPage } from '@/features/auth/pages/ForgotPage';
 
-import { DashboardPage } from '@/features/dashboard/pages/DashboardPage';
-import { OrdersPage } from '@/features/orders/pages/OrdersPage';
-import { PackagesPage } from '@/features/packages/pages/PackagesPage';
-import { ProductsPage } from '@/features/catalog/pages/ProductsPage';
-import { CategoriesPage } from '@/features/catalog/pages/CategoriesPage';
-import { VouchersPage } from '@/features/vouchers/pages/VouchersPage';
-import { StaffsPage } from '@/features/staffs/pages/StaffsPage';
-import { ReviewsPage } from '@/features/reviews/pages/ReviewsPage';
-import { NotificationsPage } from '@/features/notifications/pages/NotificationsPage';
-import { CustomersPage } from '@/features/customers/pages/CustomersPage';
-import { BannersPage } from '@/features/banners/pages/BannersPage';
-import { SettingsPage } from '@/features/settings/pages/SettingsPage';
+const LoginPage = lazy(() => import('@/features/auth/pages/LoginPage').then((m) => ({ default: m.LoginPage })));
+const ForgotPage = lazy(() => import('@/features/auth/pages/ForgotPage').then((m) => ({ default: m.ForgotPage })));
+const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const OrdersPage = lazy(() => import('@/features/orders/pages/OrdersPage').then((m) => ({ default: m.OrdersPage })));
+const PackagesPage = lazy(() => import('@/features/packages/pages/PackagesPage').then((m) => ({ default: m.PackagesPage })));
+const ProductsPage = lazy(() => import('@/features/catalog/pages/ProductsPage').then((m) => ({ default: m.ProductsPage })));
+const CategoriesPage = lazy(() => import('@/features/catalog/pages/CategoriesPage').then((m) => ({ default: m.CategoriesPage })));
+const VouchersPage = lazy(() => import('@/features/vouchers/pages/VouchersPage').then((m) => ({ default: m.VouchersPage })));
+const StaffsPage = lazy(() => import('@/features/staffs/pages/StaffsPage').then((m) => ({ default: m.StaffsPage })));
+const ReviewsPage = lazy(() => import('@/features/reviews/pages/ReviewsPage').then((m) => ({ default: m.ReviewsPage })));
+const NotificationsPage = lazy(() => import('@/features/notifications/pages/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
+const CustomersPage = lazy(() => import('@/features/customers/pages/CustomersPage').then((m) => ({ default: m.CustomersPage })));
+const BannersPage = lazy(() => import('@/features/banners/pages/BannersPage').then((m) => ({ default: m.BannersPage })));
+const SettingsPage = lazy(() => import('@/features/settings/pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+
+const AuthFallback = () => (
+  <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }} role="status">
+    <span>Đang tải...</span>
+  </div>
+);
 
 export const router = createBrowserRouter([
   {
     path: '/login',
-    element: <LoginPage />,
+    element: (
+      <Suspense fallback={<AuthFallback />}>
+        <LoginPage />
+      </Suspense>
+    ),
   },
   {
     path: '/forgot',
-    element: <ForgotPage />,
+    element: (
+      <Suspense fallback={<AuthFallback />}>
+        <ForgotPage />
+      </Suspense>
+    ),
   },
   {
     path: '/',

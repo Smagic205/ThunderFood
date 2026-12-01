@@ -60,7 +60,7 @@ describe('registration form validation used by RegisterPage', () => {
 
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.errors.some((error) => error.message === 'Mật khẩu 8-12 ký tự, ít nhất 1 hoa & 1 đặc biệt')).toBe(true);
+      expect(result.error.errors.some((error) => error.message === 'Mật khẩu 8-64 ký tự, ít nhất 1 hoa & 1 đặc biệt')).toBe(true);
     }
   });
 

@@ -1,17 +1,16 @@
 import axios from 'axios';
-import { createCsrfCoordinator, extractRateLimitMessage, isMutatingHttpMethod } from '@thunderfood/api';
-import { useAuthStore } from '../../features/auth/store/authStore';
+import { createCsrfCoordinator, extractRateLimitMessage, isMutatingHttpMethod, resolveApiBaseUrl } from '@thunderfood/api';
+import { useAuthStore, type User } from '../../features/auth/store/authStore';
 import { useForbiddenNoticeStore } from '../stores/forbiddenNoticeStore';
 
 export const LOCKED_ACCOUNT_NOTICE_KEY = 'thunderfood_staff_locked_notice';
 
-export const getBaseApiUrl = () => {
-  if (import.meta.env.VITE_API_URL) return import.meta.env.VITE_API_URL;
-  if (import.meta.env.VITE_API_BASE_URL) {
-    return import.meta.env.VITE_API_BASE_URL.replace(/\/v1\/?$/, '');
-  }
-  return 'http://localhost:8080/api';
-};
+export const getBaseApiUrl = () =>
+  resolveApiBaseUrl({
+    viteApiUrl: import.meta.env.VITE_API_URL,
+    viteApiBaseUrl: import.meta.env.VITE_API_BASE_URL,
+    isProd: import.meta.env.PROD,
+  });
 
 const baseURL = getBaseApiUrl();
 
@@ -58,7 +57,7 @@ axiosClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-let refreshTokenPromise: Promise<{ token: string; user: any }> | null = null;
+let refreshTokenPromise: Promise<{ token: string; user: User }> | null = null;
 
 axiosClient.interceptors.response.use(
   (response) => {
@@ -100,7 +99,7 @@ axiosClient.interceptors.response.use(
         if (!refreshTokenPromise) {
           refreshTokenPromise = (async () => {
             const csrfToken = await csrfCoordinator.ensureToken();
-            const res = await axios.post<{ data: { token: string; user: any } }>(
+            const res = await axios.post<{ data: { token: string; user: User } }>(
               `${baseURL}/v1/auth/refresh-token`,
               {},
               {

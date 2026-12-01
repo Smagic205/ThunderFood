@@ -12,7 +12,7 @@ spring:
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/db_thunderfood?useSSL=false&serverTimezone=UTC&createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true}
     username: ${SPRING_DATASOURCE_USERNAME:root}
-    password: ${SPRING_DATASOURCE_PASSWORD:123456}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
     type: com.zaxxer.hikari.HikariDataSource
     hikari:
@@ -27,12 +27,13 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update   # Tự tạo bảng nếu chưa có, cập nhật nếu đã có
-    show-sql: true
+      ddl-auto: ${JPA_DDL_AUTO:update}   # Production nên đặt JPA_DDL_AUTO=validate hoặc SPRING_PROFILES_ACTIVE=prod
+    show-sql: ${JPA_SHOW_SQL:false}
     properties:
       hibernate:
         format_sql: true
         dialect: org.hibernate.dialect.MySQLDialect
+        default_batch_fetch_size: 25
     open-in-view: false
 
   flyway:
@@ -90,3 +91,9 @@ sepay:
   webhook-api-key: ${SEPAY_WEBHOOK_API_KEY:}
   qr-base-url: ${SEPAY_QR_BASE_URL:https://qr.sepay.vn/img}
   unpaid-expiration-minutes: ${SEPAY_UNPAID_EXPIRATION_MINUTES:15}
+
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}

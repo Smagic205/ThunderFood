@@ -84,4 +84,53 @@ class RateLimitingFilterTest {
         assertEquals(200, optionsRes.getStatus());
         assertEquals(91, passedCount.get());
     }
+
+    @Test
+    @DisplayName("Tin cậy X-Forwarded-For khi đi qua reverse proxy nội bộ và bỏ qua header giả mạo từ IP public")
+    void resolvesClientIpSafelyBehindProxyAndRejectsSpoofing() throws Exception {
+        RateLimitingFilter filter = new RateLimitingFilter(true);
+        AtomicInteger passedCount = new AtomicInteger(0);
+        FilterChain chain = (req, res) -> passedCount.incrementAndGet();
+
+        // Request từ proxy nội bộ 127.0.0.1 mang X-Forwarded-For cho client A -> bucket riêng cho client A
+        for (int i = 0; i < 10; i++) {
+            MockHttpServletRequest proxyReqA = new MockHttpServletRequest("POST", "/api/v1/auth/login");
+            proxyReqA.setRemoteAddr("127.0.0.1");
+            proxyReqA.addHeader("X-Forwarded-For", "198.51.100.10, 10.0.0.5");
+            MockHttpServletResponse resA = new MockHttpServletResponse();
+            filter.doFilter(proxyReqA, resA, chain);
+            assertEquals(200, resA.getStatus());
+        }
+
+        // Request thứ 11 của client A bị chặn 429, nhưng client B qua cùng proxy vẫn đi qua 200
+        MockHttpServletRequest blockedA = new MockHttpServletRequest("POST", "/api/v1/auth/login");
+        blockedA.setRemoteAddr("127.0.0.1");
+        blockedA.addHeader("X-Forwarded-For", "198.51.100.10, 10.0.0.5");
+        MockHttpServletResponse blockedResA = new MockHttpServletResponse();
+        filter.doFilter(blockedA, blockedResA, chain);
+        assertEquals(429, blockedResA.getStatus());
+
+        MockHttpServletRequest proxyReqB = new MockHttpServletRequest("POST", "/api/v1/auth/login");
+        proxyReqB.setRemoteAddr("127.0.0.1");
+        proxyReqB.addHeader("X-Forwarded-For", "198.51.100.20");
+        MockHttpServletResponse resB = new MockHttpServletResponse();
+        filter.doFilter(proxyReqB, resB, chain);
+        assertEquals(200, resB.getStatus());
+
+        // Client public 203.0.113.55 tự giả mạo X-Forwarded-For khác nhau mỗi request -> vẫn tính theo remoteAddr thật
+        for (int i = 0; i < 10; i++) {
+            MockHttpServletRequest spoofReq = new MockHttpServletRequest("POST", "/api/v1/auth/login");
+            spoofReq.setRemoteAddr("203.0.113.55");
+            spoofReq.addHeader("X-Forwarded-For", "198.51.100." + (100 + i));
+            MockHttpServletResponse spoofRes = new MockHttpServletResponse();
+            filter.doFilter(spoofReq, spoofRes, chain);
+            assertEquals(200, spoofRes.getStatus());
+        }
+        MockHttpServletRequest spoofBlocked = new MockHttpServletRequest("POST", "/api/v1/auth/login");
+        spoofBlocked.setRemoteAddr("203.0.113.55");
+        spoofBlocked.addHeader("X-Forwarded-For", "198.51.100.250");
+        MockHttpServletResponse spoofBlockedRes = new MockHttpServletResponse();
+        filter.doFilter(spoofBlocked, spoofBlockedRes, chain);
+        assertEquals(429, spoofBlockedRes.getStatus());
+    }
 }

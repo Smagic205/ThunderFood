@@ -411,12 +411,13 @@ public class SepayPaymentServiceImpl implements PaymentService {
     }
 
     private Payment ensurePendingPayment(Order order) {
-        Payment payment = paymentRepository.findTopByOrderIdOrderByCreatedAtDesc(order.getId()).orElse(null);
-        if (payment == null && !"PAID".equalsIgnoreCase(order.getPaymentStatus())) {
+        Order lockedOrder = orderRepository.findByIdWithLock(order.getId()).orElse(order);
+        Payment payment = paymentRepository.findTopByOrderIdOrderByCreatedAtDesc(lockedOrder.getId()).orElse(null);
+        if (payment == null && !"PAID".equalsIgnoreCase(lockedOrder.getPaymentStatus())) {
             payment = paymentRepository.save(Payment.builder()
-                    .order(order)
+                    .order(lockedOrder)
                     .provider(PROVIDER_SEPAY)
-                    .amount(order.getTotalAmount())
+                    .amount(lockedOrder.getTotalAmount())
                     .status("PENDING")
                     .build());
         }

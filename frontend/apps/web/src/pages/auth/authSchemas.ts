@@ -17,7 +17,7 @@ export const registerSchema = z.object({
   ),
   password: z
     .string()
-    .regex(/^(?=.*[A-Z])(?=.*[@#$%^&+=!_]).{8,12}$/, 'Mật khẩu 8-12 ký tự, ít nhất 1 hoa & 1 đặc biệt'),
+    .regex(/^(?=.*[A-Z])(?=.*[@#$%^&+=!_]).{8,64}$/, 'Mật khẩu 8-64 ký tự, ít nhất 1 hoa & 1 đặc biệt'),
   confirmPassword: z.string().min(1, 'Vui lòng nhập lại mật khẩu'),
   terms: z.literal(true, {
     errorMap: () => ({ message: 'Bạn phải đồng ý với điều khoản' }),

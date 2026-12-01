@@ -103,17 +103,6 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.success("Kích hoạt tài khoản thành công!", response));
     }
 
-    @GetMapping("/verify-email")
-    public ResponseEntity<ApiResponse<AuthResponse>> verifyEmailGet(
-            @RequestParam("token") String token,
-            HttpServletRequest httpRequest,
-            HttpServletResponse httpResponse
-    ) {
-        AuthResponse response = authService.verifyEmail(token);
-        attachRefreshCookieAndSanitizeBody(httpRequest, httpResponse, response, true);
-        return ResponseEntity.ok(ApiResponse.success("Kích hoạt tài khoản thành công!", response));
-    }
-
     @PostMapping("/resend-activation")
     public ResponseEntity<ApiResponse<String>> resendActivation(
             @Valid @RequestBody ResendActivationRequest request

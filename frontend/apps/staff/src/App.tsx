@@ -3,6 +3,7 @@ import { RouterProvider } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { router } from './app/router';
 import { ForbiddenNotice } from './shared/components/ui/ForbiddenNotice';
+import { ErrorBoundary } from './shared/components/ui/ErrorBoundary';
 import { useAuthStore } from './features/auth/store/authStore';
 import { authApi } from './features/auth/api/auth';
 
@@ -50,18 +51,20 @@ function App() {
   }, [needsBootstrap]);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      {needsBootstrap || isHydrating ? (
-        <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }} role="status">
-          <span>Đang khôi phục phiên nhân viên...</span>
-        </div>
-      ) : (
-        <>
-          <RouterProvider router={router} />
-          <ForbiddenNotice />
-        </>
-      )}
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        {needsBootstrap || isHydrating ? (
+          <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }} role="status">
+            <span>Đang khôi phục phiên nhân viên...</span>
+          </div>
+        ) : (
+          <>
+            <RouterProvider router={router} />
+            <ForbiddenNotice />
+          </>
+        )}
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }
 

@@ -2,6 +2,7 @@ package com.thunderfood.backend.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
@@ -30,6 +31,7 @@ public class Cart {
     private LocalDateTime updatedAt;
 
     @Builder.Default
+    @BatchSize(size = 25)
     @OneToMany(mappedBy = "cart", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<CartItem> items = new ArrayList<>();
 }

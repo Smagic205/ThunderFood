@@ -7,18 +7,52 @@ on:
     paths:
       - 'backend_thunderfood/**'
       - '.github/workflows/backend_deploy.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
+  test-before-deploy:
+    name: Run Backend Tests Before Deploy
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend_thunderfood
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Grant execute permission for mvnw
+        run: chmod +x mvnw
+
+      - name: Run Tests
+        run: ./mvnw clean test
+
   build-and-push:
-    name: Build & Push Image to GitHub Packages
+    name: Build, Scan & Push Image to GitHub Packages
+    needs: test-before-deploy
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
+      security-events: write
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Lowercase Repository Owner
+        id: repo_owner
+        run: echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> $GITHUB_OUTPUT
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -37,8 +71,17 @@ jobs:
           file: ./backend_thunderfood/Dockerfile
           push: true
           tags: |
-            ghcr.io/smagic205/thunderfood-backend:latest
-            ghcr.io/smagic205/thunderfood-backend:${{ github.sha }}
+            ghcr.io/${{ steps.repo_owner.outputs.OWNER }}/thunderfood-backend:latest
+            ghcr.io/${{ steps.repo_owner.outputs.OWNER }}/thunderfood-backend:${{ github.sha }}
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ghcr.io/${{ steps.repo_owner.outputs.OWNER }}/thunderfood-backend:${{ github.sha }}
+          format: table
+          exit-code: '0'
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
 
       - name: Trigger Render Deploy Hook
         env:

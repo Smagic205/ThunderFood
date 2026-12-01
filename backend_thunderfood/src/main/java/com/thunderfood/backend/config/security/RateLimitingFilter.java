@@ -13,6 +13,7 @@ import org.springframework.lang.NonNull;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -131,7 +132,43 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
     private String resolveClientIp(HttpServletRequest request) {
         String remoteAddr = request.getRemoteAddr();
-        return (remoteAddr != null && !remoteAddr.isBlank()) ? remoteAddr.trim() : "unknown";
+        String normalizedRemote = (remoteAddr != null && !remoteAddr.isBlank()) ? remoteAddr.trim() : "unknown";
+
+        // Chỉ tin cậy X-Forwarded-For / X-Real-IP khi request đi qua trusted internal/loopback reverse proxy
+        if (isTrustedProxy(normalizedRemote)) {
+            String xff = request.getHeader("X-Forwarded-For");
+            if (xff != null && !xff.isBlank()) {
+                String[] parts = xff.split(",");
+                // Lấy IP đầu tiên hợp lệ (hoặc IP client gốc không phải internal proxy)
+                for (int i = parts.length - 1; i >= 0; i--) {
+                    String candidate = parts[i].trim();
+                    if (!candidate.isEmpty() && !isTrustedProxy(candidate)) {
+                        return candidate;
+                    }
+                }
+                String first = parts[0].trim();
+                if (!first.isEmpty()) {
+                    return first;
+                }
+            }
+            String xRealIp = request.getHeader("X-Real-IP");
+            if (xRealIp != null && !xRealIp.isBlank()) {
+                return xRealIp.trim();
+            }
+        }
+        return normalizedRemote;
+    }
+
+    private boolean isTrustedProxy(String ip) {
+        if (ip == null || ip.isBlank() || "unknown".equalsIgnoreCase(ip)) {
+            return false;
+        }
+        try {
+            InetAddress addr = InetAddress.getByName(ip);
+            return addr.isLoopbackAddress() || addr.isSiteLocalAddress() || addr.isLinkLocalAddress();
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private void maybeEvictStaleBuckets(long nowNanos) {

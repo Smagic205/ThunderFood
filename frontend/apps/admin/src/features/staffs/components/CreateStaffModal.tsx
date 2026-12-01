@@ -48,11 +48,11 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
       newErrors.phone = 'Số điện thoại không đúng định dạng (VD: 0912345678)';
     }
 
-    const passwordRegex = /^(?=.*[A-Z])(?=.*[@#$%^&+=!_]).{8,12}$/;
+    const passwordRegex = /^(?=.*[A-Z])(?=.*[@#$%^&+=!_]).{8,64}$/;
     if (!formData.password) {
       newErrors.password = 'Vui lòng nhập mật khẩu';
     } else if (!passwordRegex.test(formData.password)) {
-      newErrors.password = 'Mật khẩu phải từ 8-12 ký tự, gồm ít nhất 1 chữ hoa và 1 ký tự đặc biệt (@, #, $, %, v.v.)';
+      newErrors.password = 'Mật khẩu phải từ 8-64 ký tự, gồm ít nhất 1 chữ hoa và 1 ký tự đặc biệt (@, #, $, %, v.v.)';
     }
 
     setErrors(newErrors);
@@ -174,7 +174,7 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
                   className="input"
                   type={showPassword ? 'text' : 'password'}
                   name="password"
-                  placeholder="Từ 8-12 ký tự, 1 chữ hoa, 1 ký tự đặc biệt"
+                  placeholder="Từ 8-64 ký tự, 1 chữ hoa, 1 ký tự đặc biệt"
                   value={formData.password}
                   onChange={handleChange}
                   disabled={isSubmitting}
@@ -200,7 +200,7 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({
                 </small>
               ) : (
                 <small className="muted" style={{ marginTop: '4px', display: 'block', fontSize: '12px' }}>
-                  Quy chuẩn mật khẩu: 8-12 ký tự, gồm chữ hoa (A-Z) và ký tự đặc biệt (@, #, $, %, v.v.)
+                  Quy chuẩn mật khẩu: 8-64 ký tự, gồm chữ hoa (A-Z) và ký tự đặc biệt (@, #, $, %, v.v.)
                 </small>
               )}
             </label>

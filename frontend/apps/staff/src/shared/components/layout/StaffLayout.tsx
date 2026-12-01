@@ -2,7 +2,8 @@ import { Outlet, Navigate } from 'react-router-dom';
 import { StaffSidebar } from './StaffSidebar';
 import { StaffHeader } from './StaffHeader';
 import { useAuthStore } from '@/features/auth/store/authStore';
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
+import { ErrorBoundary } from '../ui/ErrorBoundary';
 
 export const StaffLayout = () => {
   const { user, token, isHydrating } = useAuthStore();
@@ -46,7 +47,11 @@ export const StaffLayout = () => {
         <div className="adm-main">
           <StaffHeader />
           <main id="view" className="adm-body" tabIndex={-1}>
-            <Outlet />
+            <ErrorBoundary>
+              <Suspense fallback={<div style={{ padding: '32px', textAlign: 'center' }} role="status">Đang tải trang...</div>}>
+                <Outlet />
+              </Suspense>
+            </ErrorBoundary>
           </main>
         </div>
       </div>

@@ -7,6 +7,7 @@ import { useAuthStore } from './app/store/authStore';
 import { authApi } from './shared/api/authApi';
 import { userApi } from './shared/api/userApi';
 import { PageLoader } from './shared/components/ui/PageLoader';
+import { ErrorBoundary } from './shared/components/ui/ErrorBoundary';
 
 let sessionBootstrapPromise: Promise<void> | null = null;
 
@@ -68,13 +69,15 @@ function App() {
   }, [needsBootstrap]);
 
   return (
-    <QueryClientProvider client={appQueryClient}>
-      {needsBootstrap || isHydrating ? (
-        <PageLoader message="Đang khôi phục phiên đăng nhập..." />
-      ) : (
-        <RouterProvider router={router} />
-      )}
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={appQueryClient}>
+        {needsBootstrap || isHydrating ? (
+          <PageLoader message="Đang khôi phục phiên đăng nhập..." />
+        ) : (
+          <RouterProvider router={router} />
+        )}
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }
 

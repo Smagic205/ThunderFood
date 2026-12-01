@@ -12,7 +12,7 @@ const step1Schema = z.object({
 
 const step2Schema = z.object({
   otp: z.string().min(1, 'Vui lòng nhập mã OTP'),
-  newPassword: z.string().regex(/^(?=.*[A-Z])(?=.*[@#$%^&+=!_]).{8,12}$/, 'Mật khẩu 8-12 ký tự, ít nhất 1 hoa & 1 đặc biệt'),
+  newPassword: z.string().regex(/^(?=.*[A-Z])(?=.*[@#$%^&+=!_]).{8,64}$/, 'Mật khẩu 8-64 ký tự, ít nhất 1 hoa & 1 đặc biệt'),
   confirmNewPassword: z.string().min(1, 'Vui lòng xác nhận mật khẩu mới')
 }).refine((data) => data.newPassword === data.confirmNewPassword, {
   message: 'Mật khẩu xác nhận không khớp',

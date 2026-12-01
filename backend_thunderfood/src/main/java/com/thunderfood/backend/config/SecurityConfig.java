@@ -32,6 +32,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -64,6 +65,9 @@ public class SecurityConfig {
     @Value("${app.rate-limit.enabled:true}")
     private boolean rateLimitEnabled;
 
+    @Value("${springdoc.swagger-ui.enabled:true}")
+    private boolean swaggerEnabled;
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         CsrfTokenRequestAttributeHandler csrfRequestHandler = new CsrfTokenRequestAttributeHandler();
@@ -78,40 +82,54 @@ public class SecurityConfig {
                 .headers(headers -> headers
                         .frameOptions(frame -> frame.sameOrigin())
                         .contentTypeOptions(contentType -> {})
+                        .referrerPolicy(referrer -> referrer
+                                .policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)
+                        )
+                        .httpStrictTransportSecurity(hsts -> hsts
+                                .includeSubDomains(true)
+                                .maxAgeInSeconds(31536000)
+                        )
+                        .permissionsPolicyHeader(permissions -> permissions
+                                .policy("camera=(), microphone=(), geolocation=()")
+                        )
                 )
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint(jwtAuthenticationEntryPoint)
                         .accessDeniedHandler(jsonAccessDeniedHandler())
                 )
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/v1/auth/staff/register").hasRole("ADMIN")
-                        .requestMatchers(
-                                "/api/v1/health",
-                                "/api/v1/health/**",
-                                "/api/v1/auth/**",
-                                "/api/v1/categories/**",
-                                "/api/v1/products/**",
-                                "/api/v1/addresses/wards/**",
-                                "/api/v1/banners/**",
-                                "/api/v1/vouchers/**",
-                                "/api/v1/reviews/product/**",
-                                "/api/v1/payments/sepay/webhook",
-                                "/api/v1/payments/sepay/ipn",
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers("/api/v1/auth/staff/register").hasRole("ADMIN")
+                            .requestMatchers(
+                                    "/api/v1/health",
+                                    "/api/v1/health/**",
+                                    "/api/v1/auth/**",
+                                    "/api/v1/categories/**",
+                                    "/api/v1/products/**",
+                                    "/api/v1/addresses/wards/**",
+                                    "/api/v1/banners/**",
+                                    "/api/v1/vouchers/**",
+                                    "/api/v1/reviews/product/**",
+                                    "/api/v1/payments/sepay/webhook",
+                                    "/api/v1/payments/sepay/ipn"
+                            ).permitAll();
+                    if (swaggerEnabled) {
+                        auth.requestMatchers(
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html"
-                        ).permitAll()
-                        .requestMatchers(
-                                "/api/v1/admin/**",
-                                "/api/v1/admin/orders/**",
-                                "/api/v1/admin/packages/**"
-                        ).hasRole("ADMIN")
-                        .requestMatchers(
-                                "/api/v1/staff/**",
-                                "/api/v1/staff/orders/**"
-                        ).hasAnyRole("STAFF", "ADMIN")
-                        .anyRequest().authenticated()
-                )
+                        ).permitAll();
+                    }
+                    auth.requestMatchers(
+                                    "/api/v1/admin/**",
+                                    "/api/v1/admin/orders/**",
+                                    "/api/v1/admin/packages/**"
+                            ).hasRole("ADMIN")
+                            .requestMatchers(
+                                    "/api/v1/staff/**",
+                                    "/api/v1/staff/orders/**"
+                            ).hasAnyRole("STAFF", "ADMIN")
+                            .anyRequest().authenticated();
+                })
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(new RateLimitingFilter(rateLimitEnabled), CsrfFilter.class)

@@ -16,6 +16,10 @@ on:
       - 'backend_thunderfood/**'
       - '.github/workflows/backend-ci.yml'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test-and-build:
     name: Test & Build Spring Boot

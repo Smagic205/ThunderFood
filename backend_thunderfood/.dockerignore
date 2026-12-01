@@ -3,7 +3,12 @@ target/
 .gitignore
 .idea/
 .vscode/
+.env
+.env.*
+*.env
 *.log
 *.cmd
 Dockerfile*
 .dockerignore
+src/test/
+TEST_REPORT.md

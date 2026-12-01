@@ -34,6 +34,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -142,7 +144,7 @@ public class AuthServiceImpl implements AuthService {
         }
 
         Role userRole = roleRepository.findByName("CUSTOMER")
-                .orElseThrow(() -> new RuntimeException("Role CUSTOMER không tồn tại trong hệ thống"));
+                .orElseThrow(() -> new IllegalStateException("Role CUSTOMER không tồn tại trong hệ thống"));
 
         User user = User.builder()
                 .fullName(request.getFullName().trim())
@@ -190,7 +192,7 @@ public class AuthServiceImpl implements AuthService {
         authenticateCredentials(normalizedEmail, request.getPassword());
 
         User user = userRepository.findByEmail(normalizedEmail)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng"));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người dùng"));
 
         if ("LOCKED".equalsIgnoreCase(user.getStatus())) {
             throw new AccessDeniedException("Tài khoản đã bị khóa");
@@ -252,7 +254,7 @@ public class AuthServiceImpl implements AuthService {
             user = userRepository.save(user);
         } else {
             Role userRole = roleRepository.findByName("CUSTOMER")
-                    .orElseThrow(() -> new RuntimeException("Role CUSTOMER không tồn tại trong hệ thống"));
+                    .orElseThrow(() -> new IllegalStateException("Role CUSTOMER không tồn tại trong hệ thống"));
 
             String displayName = (googleInfo.getName() != null && !googleInfo.getName().isBlank())
                     ? googleInfo.getName()
@@ -406,9 +408,14 @@ public class AuthServiceImpl implements AuthService {
             throw new IllegalArgumentException("Mã OTP đã bị vô hiệu hóa do nhập sai quá 5 lần. Vui lòng yêu cầu mã mới.");
         }
 
-        // 3. Kiểm tra mã OTP
+        // 3. Kiểm tra mã OTP (constant-time comparison chống timing attack)
         String submittedOtp = request.getOtp() != null ? request.getOtp().trim() : "";
-        if (!userToken.getToken().equals(submittedOtp)) {
+        String storedOtp = userToken.getToken() != null ? userToken.getToken() : "";
+        boolean otpMatches = MessageDigest.isEqual(
+                storedOtp.getBytes(StandardCharsets.UTF_8),
+                submittedOtp.getBytes(StandardCharsets.UTF_8)
+        );
+        if (!otpMatches) {
             attempts++;
             userToken.setFailedAttempts(attempts);
             if (attempts >= 5) {
@@ -562,7 +569,7 @@ public class AuthServiceImpl implements AuthService {
         }
 
         Role userRole = roleRepository.findByName("STAFF")
-                .orElseThrow(() -> new RuntimeException("Role STAFF không tồn tại trong hệ thống"));
+                .orElseThrow(() -> new IllegalStateException("Role STAFF không tồn tại trong hệ thống"));
 
         User user = User.builder()
                 .fullName(request.getFullName().trim())
@@ -586,7 +593,7 @@ public class AuthServiceImpl implements AuthService {
         authenticateCredentials(cleanEmail, request.getPassword());
 
         User user = userRepository.findByEmail(cleanEmail)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng"));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người dùng"));
 
         if (!"STAFF".equals(user.getRole().getName())) {
             throw new AccessDeniedException("Tài khoản này không có quyền truy cập của nhân viên");

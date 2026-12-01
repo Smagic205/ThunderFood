@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { authApi } from '../api/auth';
 import { Zap, Mail, KeyRound, Lock, Eye, EyeOff, ArrowLeft, CheckCircle2 } from 'lucide-react';
 
-const PASSWORD_REGEX = /^(?=.*[A-Z])(?=.*[@#$%^&+=!_]).{8,12}$/;
+const PASSWORD_REGEX = /^(?=.*[A-Z])(?=.*[@#$%^&+=!_]).{8,64}$/;
 
 export const ForgotPage = () => {
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -74,7 +74,7 @@ export const ForgotPage = () => {
       return;
     }
     if (!PASSWORD_REGEX.test(newPassword)) {
-      setError('Mật khẩu 8-12 ký tự, ít nhất 1 chữ hoa và 1 ký tự đặc biệt (@#$%^&+=!_)');
+      setError('Mật khẩu 8-64 ký tự, ít nhất 1 chữ hoa và 1 ký tự đặc biệt (@#$%^&+=!_)');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -194,7 +194,7 @@ export const ForgotPage = () => {
                       <input
                         className="input"
                         type={showPassword ? 'text' : 'password'}
-                        placeholder="8-12 ký tự, 1 hoa & 1 đặc biệt"
+                        placeholder="8-64 ký tự, 1 hoa & 1 đặc biệt"
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
                       />

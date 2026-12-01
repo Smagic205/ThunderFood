@@ -1,11 +1,15 @@
 import axios from 'axios';
-import { createCsrfCoordinator, extractRateLimitMessage, isMutatingHttpMethod } from '@thunderfood/api';
-import { useAuthStore } from '@/app/store/authStore';
+import { createCsrfCoordinator, extractRateLimitMessage, isMutatingHttpMethod, resolveApiBaseUrl } from '@thunderfood/api';
+import { useAuthStore, type User } from '@/app/store/authStore';
 import { useToastStore } from '@/shared/stores/toastStore';
 
 export const LOCKED_ACCOUNT_NOTICE_KEY = 'thunderfood_locked_account_notice';
 
-const baseURL = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
+const baseURL = resolveApiBaseUrl({
+  viteApiUrl: import.meta.env.VITE_API_URL,
+  viteApiBaseUrl: import.meta.env.VITE_API_BASE_URL,
+  isProd: import.meta.env.PROD,
+});
 
 const csrfCoordinator = createCsrfCoordinator({
   fetchToken: async () => {
@@ -54,7 +58,7 @@ axiosClient.interceptors.request.use(
 );
 
 // Keep track of refresh promise to prevent multiple simultaneous calls
-let refreshTokenPromise: Promise<{ token: string; user: any }> | null = null;
+let refreshTokenPromise: Promise<{ token: string; user: User }> | null = null;
 
 // Interceptor Response: Xử lý 401 refresh qua HttpOnly Cookie, 403 CSRF/khóa tài khoản & 429 Rate Limit
 axiosClient.interceptors.response.use(
@@ -99,7 +103,7 @@ axiosClient.interceptors.response.use(
         if (!refreshTokenPromise) {
           refreshTokenPromise = (async () => {
             const csrfToken = await csrfCoordinator.ensureToken();
-            const res = await axios.post<{ data: { token: string; user: any } }>(
+            const res = await axios.post<{ data: { token: string; user: User } }>(
               `${baseURL}/v1/auth/refresh-token`,
               { rememberMe: store.rememberSession },
               {

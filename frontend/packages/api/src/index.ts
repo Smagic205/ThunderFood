@@ -195,3 +195,34 @@ export function extractRateLimitMessage(error: unknown): string | null {
 
   return 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít giây.';
 }
+
+export interface ResolveApiBaseUrlOptions {
+  viteApiUrl?: string;
+  viteApiBaseUrl?: string;
+  isProd?: boolean;
+  includeV1?: boolean;
+}
+
+export function resolveApiBaseUrl(options: ResolveApiBaseUrlOptions = {}): string {
+  const raw = (options.viteApiUrl || options.viteApiBaseUrl || '').trim();
+  const includeV1 = Boolean(options.includeV1);
+
+  if (raw) {
+    const clean = raw.replace(/\/+$/, '');
+    const isValid =
+      clean.startsWith('/') ||
+      /^https?:\/\/[a-zA-Z0-9.-]+(:\d+)?(\/.*)?$/.test(clean);
+    if (!isValid) {
+      throw new Error(`Invalid VITE_API_URL / VITE_API_BASE_URL configuration: "${raw}"`);
+    }
+    if (includeV1) {
+      return clean.endsWith('/v1') ? clean : `${clean}/v1`;
+    }
+    return clean.replace(/\/v1$/, '');
+  }
+
+  // In production builds served behind reverse proxy (e.g., Nginx), default to same-origin /api
+  // rather than localhost:8080; in dev, target local Spring Boot backend.
+  const base = options.isProd ? '/api' : 'http://localhost:8080/api';
+  return includeV1 ? `${base}/v1` : base;
+}
