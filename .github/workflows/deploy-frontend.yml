@@ -107,7 +107,7 @@ jobs:
             ghcr.io/${{ steps.repo_owner.outputs.OWNER }}/thunderfood-staff:${{ github.sha }}
 
       - name: Run Trivy vulnerability scanner (Web)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ghcr.io/${{ steps.repo_owner.outputs.OWNER }}/thunderfood-web:${{ github.sha }}
           format: table
