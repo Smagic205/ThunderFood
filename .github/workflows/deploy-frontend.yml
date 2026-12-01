@@ -69,7 +69,7 @@ jobs:
 
       # 1. Build & Push Web Khách hàng
       - name: Build and push Web Image
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v7
         with:
           context: ./frontend
           file: ./frontend/Dockerfile
@@ -82,7 +82,7 @@ jobs:
 
       # 2. Build & Push Web Admin
       - name: Build and push Admin Image
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v7
         with:
           context: ./frontend
           file: ./frontend/Dockerfile
@@ -95,7 +95,7 @@ jobs:
 
       # 3. Build & Push Web Staff
       - name: Build and push Staff Image
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v7
         with:
           context: ./frontend
           file: ./frontend/Dockerfile
