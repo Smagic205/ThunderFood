@@ -1,5 +1,6 @@
 package com.thunderfood.backend.service.impl;
 
+import com.thunderfood.backend.config.cache.CacheNames;
 import com.thunderfood.backend.dto.common.PageResponse;
 import com.thunderfood.backend.dto.common.PaginationInfo;
 import com.thunderfood.backend.dto.order.CancelOrderRequest;
@@ -20,6 +21,8 @@ import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -258,6 +261,11 @@ public class StaffOrderServiceImpl implements StaffOrderService {
 
     @Override
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheNames.PRODUCTS_LIST, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_ID, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_SLUG, allEntries = true)
+    })
     public StaffOrderDetailResponse cancelOrderByStaff(Long orderId, CancelOrderRequest request, Long staffId) {
         Order order = orderRepository.findByIdWithLock(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng với ID: " + orderId));
@@ -437,6 +445,11 @@ public class StaffOrderServiceImpl implements StaffOrderService {
 
     @Override
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheNames.PRODUCTS_LIST, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_ID, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_SLUG, allEntries = true)
+    })
     public StaffOrderDetailResponse failDelivery(Long orderId, FailDeliveryRequest request, Long staffId) {
         Order order = orderRepository.findByIdWithLock(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng với ID: " + orderId));

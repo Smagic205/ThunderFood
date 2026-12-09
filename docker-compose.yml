@@ -1,4 +1,25 @@
 services:
+  # Dịch vụ Redis Cache (lưu cache menu, danh mục, banner, phường/xã, cấu hình)
+  redis:
+    image: redis:7-alpine
+    container_name: thunderfood_redis
+    restart: always
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASSWORD:-thunderfood_redis_dev}
+      --appendonly yes
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"${REDIS_PASSWORD:-thunderfood_redis_dev}\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - thunderfood_net
+
   # Dịch vụ Backend Spring Boot (Kết nối trực tiếp TiDB Cloud)
   backend:
     build:
@@ -9,6 +30,11 @@ services:
     restart: always
     ports:
       - "8080:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - thunderfood_net
     healthcheck:
       test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:8080/api/v1/health || exit 1"]
       interval: 30s
@@ -19,6 +45,11 @@ services:
       SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL}
       SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME}
       SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
+      CACHE_TYPE: ${CACHE_TYPE:-redis}
+      SPRING_DATA_REDIS_HOST: ${SPRING_DATA_REDIS_HOST:-redis}
+      SPRING_DATA_REDIS_PORT: ${SPRING_DATA_REDIS_PORT:-6379}
+      SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD:-thunderfood_redis_dev}
+      SPRING_DATA_REDIS_SSL_ENABLED: ${SPRING_DATA_REDIS_SSL_ENABLED:-false}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
       MAIL_USERNAME: ${MAIL_USERNAME:-your-email@gmail.com}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-your-app-password}
@@ -63,6 +94,8 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    networks:
+      - thunderfood_net
 
   # Ứng dụng Web Quản trị viên (Admin Portal)
   frontend-admin:
@@ -79,6 +112,8 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    networks:
+      - thunderfood_net
 
   # Ứng dụng Web Nhân viên & Shipper (Staff Portal)
   frontend-staff:
@@ -95,3 +130,12 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    networks:
+      - thunderfood_net
+
+volumes:
+  redis_data:
+
+networks:
+  thunderfood_net:
+    driver: bridge

@@ -1,5 +1,6 @@
 package com.thunderfood.backend.service.impl;
 
+import com.thunderfood.backend.config.cache.CacheNames;
 import com.thunderfood.backend.dto.admin.AdminOrderResponse;
 import com.thunderfood.backend.dto.admin.UpdateOrderStatusRequest;
 import com.thunderfood.backend.entity.*;
@@ -14,6 +15,8 @@ import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -122,6 +125,11 @@ public class AdminOrderServiceImpl implements AdminOrderService {
 
     @Override
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheNames.PRODUCTS_LIST, allEntries = true, condition = "'CANCELLED'.equalsIgnoreCase(#request?.status)"),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_ID, allEntries = true, condition = "'CANCELLED'.equalsIgnoreCase(#request?.status)"),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_SLUG, allEntries = true, condition = "'CANCELLED'.equalsIgnoreCase(#request?.status)")
+    })
     public AdminOrderResponse updateOrderStatus(Long orderId, UpdateOrderStatusRequest request, Long adminId) {
         Order order = lockOrderForAdminOrThrow(orderId);
 
@@ -183,6 +191,11 @@ public class AdminOrderServiceImpl implements AdminOrderService {
 
     @Override
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheNames.PRODUCTS_LIST, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_ID, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_SLUG, allEntries = true)
+    })
     public AdminOrderResponse cancelOrder(Long orderId, String reason, Long adminId) {
         Order order = lockOrderForAdminOrThrow(orderId);
 

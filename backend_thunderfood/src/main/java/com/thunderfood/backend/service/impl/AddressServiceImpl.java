@@ -1,5 +1,6 @@
 package com.thunderfood.backend.service.impl;
 
+import com.thunderfood.backend.config.cache.CacheNames;
 import com.thunderfood.backend.dto.address.AddressResponse;
 import com.thunderfood.backend.dto.address.CreateAddressRequest;
 import com.thunderfood.backend.dto.address.ServiceWardResponse;
@@ -13,11 +14,14 @@ import com.thunderfood.backend.repository.UserRepository;
 import com.thunderfood.backend.service.AddressService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -38,6 +42,10 @@ public class AddressServiceImpl implements AddressService {
      */
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(
+            cacheNames = CacheNames.WARDS_ACTIVE,
+            key = "T(String).valueOf(#keyword == null ? '' : #keyword.trim().toLowerCase()) + ':' + T(String).valueOf(#type == null ? '' : #type.trim().toUpperCase())"
+    )
     public List<ServiceWardResponse> getActiveWards(String keyword, String type) {
         List<ServiceWard> wards;
 
@@ -52,7 +60,7 @@ public class AddressServiceImpl implements AddressService {
 
         return wards.stream()
                 .map(ServiceWardResponse::fromEntity)
-                .toList();
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     /**

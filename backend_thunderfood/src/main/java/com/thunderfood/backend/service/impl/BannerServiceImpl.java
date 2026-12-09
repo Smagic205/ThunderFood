@@ -1,5 +1,6 @@
 package com.thunderfood.backend.service.impl;
 
+import com.thunderfood.backend.config.cache.CacheNames;
 import com.thunderfood.backend.dto.banner.BannerResponse;
 import com.thunderfood.backend.dto.banner.CreateBannerRequest;
 import com.thunderfood.backend.dto.banner.UpdateBannerRequest;
@@ -9,10 +10,14 @@ import com.thunderfood.backend.repository.BannerRepository;
 import com.thunderfood.backend.service.BannerService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -23,11 +28,12 @@ public class BannerServiceImpl implements BannerService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = CacheNames.BANNERS_ACTIVE, key = "'all'")
     public List<BannerResponse> getActiveBanners() {
         return bannerRepository.findByIsActiveTrueOrderBySortOrderAsc()
                 .stream()
                 .map(BannerResponse::fromEntity)
-                .toList();
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     @Override
@@ -49,6 +55,7 @@ public class BannerServiceImpl implements BannerService {
 
     @Override
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.BANNERS_ACTIVE, allEntries = true)
     public BannerResponse createBanner(CreateBannerRequest request) {
         Banner banner = Banner.builder()
                 .imageUrl(request.getImageUrl().trim())
@@ -64,6 +71,7 @@ public class BannerServiceImpl implements BannerService {
 
     @Override
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.BANNERS_ACTIVE, allEntries = true)
     public BannerResponse updateBanner(Long id, UpdateBannerRequest request) {
         Banner banner = bannerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy banner với ID: " + id));
@@ -84,6 +92,7 @@ public class BannerServiceImpl implements BannerService {
 
     @Override
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.BANNERS_ACTIVE, allEntries = true)
     public BannerResponse toggleBannerActive(Long id) {
         Banner banner = bannerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy banner với ID: " + id));
@@ -96,6 +105,7 @@ public class BannerServiceImpl implements BannerService {
 
     @Override
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.BANNERS_ACTIVE, allEntries = true)
     public void deleteBanner(Long id) {
         Banner banner = bannerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy banner với ID: " + id));

@@ -1,11 +1,15 @@
 package com.thunderfood.backend.service.impl;
 
+import com.thunderfood.backend.config.cache.CacheNames;
 import com.thunderfood.backend.dto.setting.SystemSettingResponse;
 import com.thunderfood.backend.entity.SystemSetting;
 import com.thunderfood.backend.repository.SystemSettingRepository;
 import com.thunderfood.backend.service.SystemSettingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,13 +37,15 @@ public class SystemSettingServiceImpl implements SystemSettingService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = CacheNames.SETTINGS_MAP, key = "'all'")
     public Map<String, String> getSettingsMap() {
         return systemSettingRepository.findAll()
                 .stream()
                 .collect(Collectors.toMap(
                         SystemSetting::getSettingKey,
                         SystemSetting::getSettingValue,
-                        (existing, replacement) -> replacement
+                        (existing, replacement) -> replacement,
+                        HashMap::new
                 ));
     }
 
@@ -53,6 +59,11 @@ public class SystemSettingServiceImpl implements SystemSettingService {
 
     @Override
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheNames.SETTINGS_MAP, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_ID, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_SLUG, allEntries = true)
+    })
     public List<SystemSettingResponse> updateSettings(Map<String, String> settings) {
         if (settings == null || settings.isEmpty()) {
             return getAllSettings();

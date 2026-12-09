@@ -1,5 +1,6 @@
 package com.thunderfood.backend.scheduler;
 
+import com.thunderfood.backend.config.cache.CacheNames;
 import com.thunderfood.backend.entity.Order;
 import com.thunderfood.backend.entity.OrderItem;
 import com.thunderfood.backend.entity.OrderStatusHistory;
@@ -11,6 +12,8 @@ import com.thunderfood.backend.service.NotificationService;
 import com.thunderfood.backend.service.VoucherService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,6 +38,11 @@ public class UnpaidSepayOrderCleanupService {
      * @return true nếu đơn đã được hủy và hoàn kho, false nếu trạng thái đơn đã thay đổi trước khi khóa.
      */
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheNames.PRODUCTS_LIST, allEntries = true, condition = "#result == true"),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_ID, allEntries = true, condition = "#result == true"),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_SLUG, allEntries = true, condition = "#result == true")
+    })
     public boolean cancelExpiredUnpaidOrder(Long orderId, long expirationMinutes) {
         Order order = orderRepository.findByIdWithLock(orderId).orElse(null);
         if (order == null) {

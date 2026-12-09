@@ -1,5 +1,6 @@
 package com.thunderfood.backend.service.impl;
 
+import com.thunderfood.backend.config.cache.CacheNames;
 import com.thunderfood.backend.dto.address.ServiceWardResponse;
 import com.thunderfood.backend.dto.common.PageResponse;
 import com.thunderfood.backend.entity.ServiceWard;
@@ -9,6 +10,9 @@ import com.thunderfood.backend.service.ServiceWardService;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -70,8 +74,9 @@ public class ServiceWardServiceImpl implements ServiceWardService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = CacheNames.WARDS_DISTRICTS, key = "'all'")
     public List<String> getDistricts() {
-        return serviceWardRepository.findDistinctDistricts();
+        return new ArrayList<>(serviceWardRepository.findDistinctDistricts());
     }
 
     @Override
@@ -84,6 +89,7 @@ public class ServiceWardServiceImpl implements ServiceWardService {
 
     @Override
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.WARDS_ACTIVE, allEntries = true)
     public ServiceWardResponse updateShippingFee(Integer id, BigDecimal fee) {
         if (fee == null || fee.compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("Phí giao hàng không hợp lệ");
@@ -101,6 +107,10 @@ public class ServiceWardServiceImpl implements ServiceWardService {
 
     @Override
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheNames.WARDS_ACTIVE, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.WARDS_DISTRICTS, allEntries = true)
+    })
     public ServiceWardResponse toggleWardActive(Integer id) {
         ServiceWard ward = serviceWardRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin phường/xã với ID: " + id));

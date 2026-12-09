@@ -1,5 +1,6 @@
 package com.thunderfood.backend.service.impl;
 
+import com.thunderfood.backend.config.cache.CacheNames;
 import com.thunderfood.backend.dto.category.CategoryAdminResponse;
 import com.thunderfood.backend.dto.category.CategoryRequest;
 import com.thunderfood.backend.dto.category.CategoryResponse;
@@ -10,10 +11,15 @@ import com.thunderfood.backend.repository.CartItemRepository;
 import com.thunderfood.backend.repository.CategoryRepository;
 import com.thunderfood.backend.service.CategoryService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -24,11 +30,12 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = CacheNames.CATEGORIES_ACTIVE, key = "'all'")
     public List<CategoryResponse> getActiveCategories() {
         return categoryRepository.findByIsActiveTrueOrderByIdAsc()
                 .stream()
                 .map(CategoryResponse::fromEntity)
-                .toList();
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     @Override
@@ -50,6 +57,10 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheNames.CATEGORIES_ACTIVE, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCTS_LIST, allEntries = true)
+    })
     public CategoryAdminResponse createCategory(CategoryRequest request) {
         String slug = request.getSlug().trim();
         if (categoryRepository.existsBySlug(slug)) {
@@ -69,6 +80,12 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheNames.CATEGORIES_ACTIVE, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCTS_LIST, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_ID, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_SLUG, allEntries = true)
+    })
     public CategoryAdminResponse updateCategory(Integer id, CategoryRequest request) {
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy danh mục với ID: " + id));
@@ -91,6 +108,12 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheNames.CATEGORIES_ACTIVE, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCTS_LIST, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_ID, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_SLUG, allEntries = true)
+    })
     public void deleteCategory(Integer id) {
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy danh mục với ID: " + id));

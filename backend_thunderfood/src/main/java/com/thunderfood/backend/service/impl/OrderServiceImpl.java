@@ -1,5 +1,6 @@
 package com.thunderfood.backend.service.impl;
 
+import com.thunderfood.backend.config.cache.CacheNames;
 import com.thunderfood.backend.config.security.SecurityUtils;
 import com.thunderfood.backend.dto.address.AddressResponse;
 import com.thunderfood.backend.dto.cart.CartItemResponse;
@@ -15,6 +16,8 @@ import com.thunderfood.backend.service.OrderService;
 import com.thunderfood.backend.service.VoucherService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
@@ -174,6 +177,11 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheNames.PRODUCTS_LIST, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_ID, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_SLUG, allEntries = true)
+    })
     public OrderResponse placeOrder(Long userId, PlaceOrderRequest request) {
         String normalizedPaymentMethod = request.getPaymentMethod() != null
                 ? request.getPaymentMethod().trim().toUpperCase(Locale.ROOT)
@@ -581,6 +589,11 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheNames.PRODUCTS_LIST, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_ID, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_SLUG, allEntries = true)
+    })
     public OrderResponse cancelOrder(Long userId, Long orderId, CancelOrderRequest request) {
         // Khóa bi quan dòng Order (FOR UPDATE) tránh race condition khi khách hủy cùng lúc nhân viên xác nhận
         Order order = orderRepository.findByIdWithLock(orderId)

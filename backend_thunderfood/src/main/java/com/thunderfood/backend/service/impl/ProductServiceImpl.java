@@ -1,25 +1,22 @@
 package com.thunderfood.backend.service.impl;
 
+import com.thunderfood.backend.config.cache.CacheNames;
 import com.thunderfood.backend.config.security.SecurityUtils;
 import com.thunderfood.backend.dto.common.PageResponse;
-import com.thunderfood.backend.dto.common.PaginationInfo;
 import com.thunderfood.backend.dto.product.*;
 import com.thunderfood.backend.entity.Category;
 import com.thunderfood.backend.entity.Product;
 import com.thunderfood.backend.entity.ProductImage;
-import com.thunderfood.backend.entity.SystemSetting;
 import com.thunderfood.backend.exception.ResourceNotFoundException;
 import com.thunderfood.backend.repository.*;
 import com.thunderfood.backend.service.ProductService;
 import com.thunderfood.backend.util.SlugUtils;
-import com.thunderfood.backend.util.SoldCountFormatter;
-import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,6 +37,21 @@ public class ProductServiceImpl implements ProductService {
     private final SystemSettingRepository systemSettingRepository;
     private final CategoryRepository categoryRepository;
 
+    @Autowired(required = false)
+    private ProductCatalogCacheService catalogCacheService;
+
+    private ProductCatalogCacheService resolveCatalogCacheService() {
+        if (catalogCacheService != null) {
+            return catalogCacheService;
+        }
+        return new ProductCatalogCacheService(
+                productRepository,
+                productImageRepository,
+                reviewRepository,
+                systemSettingRepository
+        );
+    }
+
     @Override
     @Transactional(readOnly = true)
     public PageResponse<ProductListItemResponse> getProducts(ProductFilterRequest filter) {
@@ -56,46 +68,18 @@ public class ProductServiceImpl implements ProductService {
             throw new IllegalArgumentException("Kích thước trang (size) phải từ 1 đến 50");
         }
 
-        Sort sortObj = resolveSort(filter.getSort());
-        Specification<Product> spec = buildSpecification(filter);
+        CachedProductCatalogPage cachedPage = resolveCatalogCacheService()
+                .getPublicProductList(buildFilterCacheKey(filter), filter);
 
-        Pageable pageable = PageRequest.of(page - 1, size, sortObj);
-        Page<Product> productPage = productRepository.findAll(spec, pageable);
-
-        long totalElements = productPage.getTotalElements();
-        int totalPages = productPage.getTotalPages();
-        boolean hasNext = page < totalPages;
-        boolean hasPrevious = page > 1 && totalPages > 0;
-
-        PaginationInfo pagination = PaginationInfo.builder()
-                .page(page)
-                .size(size)
-                .totalElements(totalElements)
-                .totalPages(totalPages)
-                .hasNext(hasNext)
-                .hasPrevious(hasPrevious)
-                .build();
-
-        List<Product> products = productPage.getContent();
-        if (products.isEmpty()) {
+        List<CachedProductCatalogItem> cachedItems = cachedPage.getContent();
+        if (cachedItems == null || cachedItems.isEmpty()) {
             return PageResponse.<ProductListItemResponse>builder()
                     .content(Collections.emptyList())
-                    .pagination(pagination)
+                    .pagination(cachedPage.getPagination())
                     .build();
         }
 
-        List<Long> productIds = products.stream().map(Product::getId).toList();
-
-        // 1. Lấy thumbnail của các sản phẩm trên trang (1 query, tránh N+1)
-        Map<Long, String> thumbnailMap = new HashMap<>();
-        List<ProductImage> images = productImageRepository.findByProductIdInOrderByPriority(productIds);
-        for (ProductImage pi : images) {
-            if (pi.getProduct() != null) {
-                thumbnailMap.putIfAbsent(pi.getProduct().getId(), pi.getImageUrl());
-            }
-        }
-
-        // 2. Lấy isFavorite và cartQuantity của user nếu đã đăng nhập (1 query IN mỗi loại, tránh N+1)
+        List<Long> productIds = cachedItems.stream().map(CachedProductCatalogItem::getId).toList();
         Long currentUserId = SecurityUtils.getCurrentUserId().orElse(null);
         Set<Long> favoriteProductIds = (currentUserId != null)
                 ? wishlistRepository.findProductIdsByUserIdAndProductIdIn(currentUserId, productIds)
@@ -111,41 +95,26 @@ public class ProductServiceImpl implements ProductService {
             }
         }
 
-        List<ProductListItemResponse> content = products.stream().map(p -> {
-            BigDecimal effectivePrice = (p.getDiscountPrice() != null && p.getDiscountPrice().compareTo(BigDecimal.ZERO) > 0)
-                    ? p.getDiscountPrice()
-                    : p.getPrice();
-            BigDecimal originalPrice = (p.getDiscountPrice() != null
-                    && p.getDiscountPrice().compareTo(BigDecimal.ZERO) > 0
-                    && p.getDiscountPrice().compareTo(p.getPrice()) < 0)
-                    ? p.getPrice()
-                    : null;
-
-            boolean inStock = Boolean.TRUE.equals(p.getIsAvailable())
-                    && p.getStockQuantity() != null
-                    && p.getStockQuantity() > 0;
-            boolean canPurchase = currentUserId != null && inStock;
-
-            return ProductListItemResponse.builder()
-                    .id(p.getId())
-                    .name(p.getName())
-                    .slug(p.getSlug())
-                    .categoryName(p.getCategory() != null ? p.getCategory().getName() : null)
-                    .thumbnailUrl(thumbnailMap.get(p.getId()))
-                    .price(effectivePrice)
-                    .originalPrice(originalPrice)
-                    .ratingAverage(p.getAvgRating() != null ? p.getAvgRating().doubleValue() : 0.0)
-                    .soldCount(p.getSoldCount() != null ? p.getSoldCount() : 0)
-                    .soldCountDisplay(SoldCountFormatter.format(p.getSoldCount()))
-                    .isFavorite(favoriteProductIds.contains(p.getId()))
-                    .cartQuantity(cartQuantityMap.getOrDefault(p.getId(), 0))
-                    .canPurchase(canPurchase)
-                    .build();
-        }).toList();
+        List<ProductListItemResponse> content = cachedItems.stream().map(item -> ProductListItemResponse.builder()
+                .id(item.getId())
+                .name(item.getName())
+                .slug(item.getSlug())
+                .categoryName(item.getCategoryName())
+                .thumbnailUrl(item.getThumbnailUrl())
+                .price(item.getPrice())
+                .originalPrice(item.getOriginalPrice())
+                .ratingAverage(item.getRatingAverage())
+                .soldCount(item.getSoldCount())
+                .soldCountDisplay(item.getSoldCountDisplay())
+                .isFavorite(favoriteProductIds.contains(item.getId()))
+                .cartQuantity(cartQuantityMap.getOrDefault(item.getId(), 0))
+                .canPurchase(currentUserId != null && item.isInStock())
+                .build()
+        ).toList();
 
         return PageResponse.<ProductListItemResponse>builder()
                 .content(content)
-                .pagination(pagination)
+                .pagination(cachedPage.getPagination())
                 .build();
     }
 
@@ -173,19 +142,15 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional(readOnly = true)
     public ProductDetailResponse getProductById(Long id) {
-        Product product = productRepository.findByIdAndIsAvailableTrue(id)
-                .filter(p -> p.getCategory() == null || Boolean.TRUE.equals(p.getCategory().getIsActive()))
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm"));
-        return mapToDetailResponse(product);
+        ProductDetailResponse detail = resolveCatalogCacheService().getPublicProductDetailById(id);
+        return enrichProductDetailForCurrentUser(detail);
     }
 
     @Override
     @Transactional(readOnly = true)
     public ProductDetailResponse getProductBySlug(String slug) {
-        Product product = productRepository.findBySlugAndIsAvailableTrue(slug)
-                .filter(p -> p.getCategory() == null || Boolean.TRUE.equals(p.getCategory().getIsActive()))
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm"));
-        return mapToDetailResponse(product);
+        ProductDetailResponse detail = resolveCatalogCacheService().getPublicProductDetailBySlug(slug);
+        return enrichProductDetailForCurrentUser(detail);
     }
 
     @Override
@@ -229,244 +194,47 @@ public class ProductServiceImpl implements ProductService {
         return getProductsByCategorySlug(categorySlug, filter);
     }
 
-    private Sort resolveSort(String sort) {
-        if ("rating".equalsIgnoreCase(sort)) {
-            return Sort.by(Sort.Direction.DESC, "avgRating").and(Sort.by(Sort.Direction.DESC, "soldCount"));
-        } else if ("priceAsc".equalsIgnoreCase(sort) || "priceDesc".equalsIgnoreCase(sort)
-                || "discountDesc".equalsIgnoreCase(sort) || "discount".equalsIgnoreCase(sort)) {
-            // Sắp xếp theo giá bán thực tế (effectivePrice) hoặc ưu đãi được xử lý trực tiếp trong Specification
-            return Sort.unsorted();
-        } else if ("newest".equalsIgnoreCase(sort)) {
-            return Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id"));
-        } else if ("soldCountAsc".equalsIgnoreCase(sort)) {
-            return Sort.by(Sort.Direction.ASC, "soldCount").and(Sort.by(Sort.Direction.ASC, "id"));
-        }
-        // Mặc định: bestSelling / soldCountDesc
-        return Sort.by(Sort.Direction.DESC, "soldCount").and(Sort.by(Sort.Direction.DESC, "id"));
-    }
-
-    private Specification<Product> buildSpecification(ProductFilterRequest filter) {
-        return (root, query, cb) -> {
-            List<Predicate> predicates = new ArrayList<>();
-
-            // 1. Chỉ hiển thị sản phẩm đang kinh doanh và thuộc danh mục đang hoạt động
-            predicates.add(cb.isTrue(root.get("isAvailable")));
-            predicates.add(cb.isTrue(root.get("category").get("isActive")));
-
-            // 2. Lọc theo danh mục (categoryId hoặc categorySlug)
-            if (filter.getCategoryId() != null) {
-                predicates.add(cb.equal(root.get("category").get("id"), filter.getCategoryId()));
-            } else if (filter.getEffectiveCategorySlug() != null) {
-                predicates.add(cb.equal(root.get("category").get("slug"), filter.getEffectiveCategorySlug()));
-            }
-
-            // 3. Tìm kiếm theo keyword
-            if (filter.getKeyword() != null && !filter.getKeyword().trim().isEmpty()) {
-                String pattern = "%" + filter.getKeyword().trim().toLowerCase() + "%";
-                predicates.add(cb.like(cb.lower(root.get("name")), pattern));
-            }
-
-            // Biểu thức tính giá bán thực tế (effective price): ưu tiên discountPrice nếu có và > 0
-            Expression<BigDecimal> effectivePrice = cb.<BigDecimal>selectCase()
-                    .when(
-                            cb.and(
-                                    cb.isNotNull(root.get("discountPrice")),
-                                    cb.greaterThan(root.get("discountPrice"), BigDecimal.ZERO)
-                            ),
-                            root.get("discountPrice")
-                    )
-                    .otherwise(root.get("price"));
-
-            // 4. Lọc theo khoảng giá (priceRange)
-            if (filter.getPriceRange() != null && !filter.getPriceRange().trim().isEmpty()) {
-                String pr = filter.getPriceRange().trim().toLowerCase();
-                switch (pr) {
-                    case "lt50", "under50k", "under_50k", "duoi50k", "duoi_50k" ->
-                        predicates.add(cb.lessThan(effectivePrice, BigDecimal.valueOf(50000)));
-                    case "m100", "50k-100k", "50k_100k", "50-100", "50_100" -> {
-                        predicates.add(cb.greaterThanOrEqualTo(effectivePrice, BigDecimal.valueOf(50000)));
-                        predicates.add(cb.lessThanOrEqualTo(effectivePrice, BigDecimal.valueOf(100000)));
-                    }
-                    case "m200", "100k-200k", "100k_200k", "100-200", "100_200" -> {
-                        predicates.add(cb.greaterThan(effectivePrice, BigDecimal.valueOf(100000)));
-                        predicates.add(cb.lessThanOrEqualTo(effectivePrice, BigDecimal.valueOf(200000)));
-                    }
-                    case "gt200", "over200k", "over_200k", "tren200k", "tren_200k" ->
-                        predicates.add(cb.greaterThan(effectivePrice, BigDecimal.valueOf(200000)));
-                }
-            }
-
-            // Lọc theo minPrice / maxPrice tùy chỉnh
-            if (filter.getMinPrice() != null) {
-                predicates.add(cb.greaterThanOrEqualTo(effectivePrice, filter.getMinPrice()));
-            }
-            if (filter.getMaxPrice() != null) {
-                predicates.add(cb.lessThanOrEqualTo(effectivePrice, filter.getMaxPrice()));
-            }
-
-            // 5. Lọc theo số sao (ratingRange)
-            if (filter.getRatingRange() != null && !filter.getRatingRange().trim().isEmpty()) {
-                String rr = filter.getRatingRange().trim().toLowerCase();
-                switch (rr) {
-                    case "above4", "gt4", "gte4", "over4", "tren4", "tren_4" ->
-                        predicates.add(cb.greaterThanOrEqualTo(root.get("avgRating"), BigDecimal.valueOf(4.0)));
-                    case "3to4", "3-4", "3_4" -> {
-                        predicates.add(cb.greaterThanOrEqualTo(root.get("avgRating"), BigDecimal.valueOf(3.0)));
-                        predicates.add(cb.lessThanOrEqualTo(root.get("avgRating"), BigDecimal.valueOf(4.0)));
-                    }
-                    case "under3", "lt3", "lte3", "duoi3", "duoi_3" ->
-                        predicates.add(cb.lessThan(root.get("avgRating"), BigDecimal.valueOf(3.0)));
-                }
-            }
-
-            // Lọc theo minRating / maxRating tùy chỉnh
-            if (filter.getMinRating() != null) {
-                predicates.add(cb.greaterThanOrEqualTo(root.get("avgRating"), BigDecimal.valueOf(filter.getMinRating())));
-            }
-            if (filter.getMaxRating() != null) {
-                predicates.add(cb.lessThanOrEqualTo(root.get("avgRating"), BigDecimal.valueOf(filter.getMaxRating())));
-            }
-
-            // 6. Lọc theo ưu đãi (hasDiscount): chỉ lấy món có discountPrice hợp lệ và nhỏ hơn price
-            if (Boolean.TRUE.equals(filter.getHasDiscount())) {
-                predicates.add(cb.isNotNull(root.get("discountPrice")));
-                predicates.add(cb.greaterThan(root.get("discountPrice"), BigDecimal.ZERO));
-                predicates.add(cb.lessThan(root.get("discountPrice"), root.get("price")));
-            }
-
-            // 7. Lọc theo số lượng bán ra
-            if (filter.getMinSoldCount() != null) {
-                predicates.add(cb.greaterThanOrEqualTo(root.get("soldCount"), filter.getMinSoldCount()));
-            }
-            if (Boolean.TRUE.equals(filter.getBestSeller())) {
-                predicates.add(cb.greaterThanOrEqualTo(root.get("soldCount"), 100));
-            }
-
-            // 8. Sắp xếp tùy biến (discountDesc, priceAsc, priceDesc theo giá bán thực tế effectivePrice)
-            if (query != null && query.getResultType() != Long.class && query.getResultType() != long.class) {
-                if ("discountDesc".equalsIgnoreCase(filter.getSort()) || "discount".equalsIgnoreCase(filter.getSort())) {
-                    Expression<BigDecimal> effectiveDiscount = cb.coalesce(root.get("discountPrice"), root.get("price"));
-                    Expression<BigDecimal> discountDiff = cb.diff(root.get("price"), effectiveDiscount);
-                    query.orderBy(cb.desc(discountDiff), cb.desc(root.get("id")));
-                } else if ("priceAsc".equalsIgnoreCase(filter.getSort())) {
-                    query.orderBy(cb.asc(effectivePrice), cb.asc(root.get("id")));
-                } else if ("priceDesc".equalsIgnoreCase(filter.getSort())) {
-                    query.orderBy(cb.desc(effectivePrice), cb.desc(root.get("id")));
-                }
-            }
-
-            return cb.and(predicates.toArray(new Predicate[0]));
-        };
-    }
-
-    private ProductDetailResponse mapToDetailResponse(Product product) {
-        CategoryBriefDto categoryDto = null;
-        if (product.getCategory() != null) {
-            categoryDto = CategoryBriefDto.builder()
-                    .id(product.getCategory().getId())
-                    .name(product.getCategory().getName())
-                    .slug(product.getCategory().getSlug())
-                    .build();
-        }
-
-        List<String> badges = new ArrayList<>();
-        if (product.getCategory() != null && product.getCategory().getName() != null) {
-            badges.add(product.getCategory().getName());
-        }
-        if (product.getSoldCount() != null && product.getSoldCount() >= 100) {
-            badges.add("Bán chạy");
-        }
-
-        List<ProductImage> imageEntities = productImageRepository
-                .findByProductIdOrderByIsThumbnailDescSortOrderAsc(product.getId());
-        List<ProductImageDto> images = imageEntities.stream()
-                .map(img -> ProductImageDto.builder()
-                        .url(img.getImageUrl())
-                        .isMain(Boolean.TRUE.equals(img.getIsThumbnail()))
-                        .build())
-                .toList();
-
-        long reviewCount = reviewRepository.countByProductIdAndIsHiddenFalse(product.getId());
-
-        BigDecimal effectivePrice = (product.getDiscountPrice() != null && product.getDiscountPrice().compareTo(BigDecimal.ZERO) > 0)
-                ? product.getDiscountPrice()
-                : product.getPrice();
-        BigDecimal originalPrice = (product.getDiscountPrice() != null
-                    && product.getDiscountPrice().compareTo(BigDecimal.ZERO) > 0
-                    && product.getDiscountPrice().compareTo(product.getPrice()) < 0)
-                    ? product.getPrice()
-                    : null;
-
-        boolean inStock = Boolean.TRUE.equals(product.getIsAvailable())
-                && product.getStockQuantity() != null
-                && product.getStockQuantity() > 0;
-        StockStatusDto stockStatus = StockStatusDto.builder()
-                .code(inStock ? "IN_STOCK" : "OUT_OF_STOCK")
-                .label(inStock ? "Còn hàng" : "Hết hàng")
-                .build();
-
-        Map<String, String> settingsMap = new HashMap<>();
-        for (SystemSetting setting : systemSettingRepository.findBySettingKeyIn(
-                List.of("FREE_SHIPPING_THRESHOLD", "ESTIMATE_DELIVERY_MINUTES", "KITCHEN_ADDRESS"))) {
-            if (setting.getSettingKey() != null && setting.getSettingValue() != null) {
-                settingsMap.put(setting.getSettingKey(), setting.getSettingValue());
-            }
-        }
-
-        BigDecimal freeShipThreshold = settingsMap.containsKey("FREE_SHIPPING_THRESHOLD")
-                ? new BigDecimal(settingsMap.get("FREE_SHIPPING_THRESHOLD"))
-                : new BigDecimal("200000");
-        Integer estimateMinutes = settingsMap.containsKey("ESTIMATE_DELIVERY_MINUTES")
-                ? Integer.parseInt(settingsMap.get("ESTIMATE_DELIVERY_MINUTES"))
-                : 30;
-
-        DeliveryInfoDto delivery = DeliveryInfoDto.builder()
-                .estimateMinutes(estimateMinutes)
-                .freeShipThreshold(freeShipThreshold)
-                .build();
-
-        List<String> highlights = List.of("Nấu tươi khi có đơn", "Đóng gói giữ nhiệt");
-
-        String kitchenAddress = settingsMap.getOrDefault("KITCHEN_ADDRESS", "86 Hàng Bài, Hoàn Kiếm, Hà Nội");
-
-        ProductDetailsDto details = ProductDetailsDto.builder()
-                .prepTime("10 đến 15 phút")
-                .consumeWithin("60 phút sau khi nhận")
-                .kitchenAddress(kitchenAddress)
-                .allergens("Có thể chứa gluten, sữa, trứng")
-                .build();
-
+    private ProductDetailResponse enrichProductDetailForCurrentUser(ProductDetailResponse detail) {
         Long currentUserId = SecurityUtils.getCurrentUserId().orElse(null);
+        boolean inStock = detail.getStockStatus() != null && "IN_STOCK".equals(detail.getStockStatus().getCode());
         boolean isFavorite = currentUserId != null
-                && wishlistRepository.existsByUserIdAndProductId(currentUserId, product.getId());
+                && wishlistRepository.existsByUserIdAndProductId(currentUserId, detail.getId());
         int cartQuantity = currentUserId != null
-                ? cartItemRepository.findQuantityByUserIdAndProductId(currentUserId, product.getId()).orElse(0)
+                ? cartItemRepository.findQuantityByUserIdAndProductId(currentUserId, detail.getId()).orElse(0)
                 : 0;
         boolean canPurchase = currentUserId != null && inStock;
 
-        return ProductDetailResponse.builder()
-                .id(product.getId())
-                .name(product.getName())
-                .slug(product.getSlug())
-                .category(categoryDto)
-                .badges(badges)
-                .images(images)
-                .ratingAverage(product.getAvgRating() != null ? product.getAvgRating().doubleValue() : 0.0)
-                .reviewCount(reviewCount)
-                .soldCount(product.getSoldCount() != null ? product.getSoldCount() : 0)
-                .soldCountDisplay(SoldCountFormatter.format(product.getSoldCount()))
-                .price(effectivePrice)
-                .originalPrice(originalPrice)
-                .shortDescription(null)
-                .description(product.getDescription())
-                .stockStatus(stockStatus)
-                .delivery(delivery)
-                .highlights(highlights)
-                .details(details)
+        return detail.toBuilder()
                 .isFavorite(isFavorite)
                 .cartQuantity(cartQuantity)
                 .canPurchase(canPurchase)
                 .build();
+    }
+
+    private String buildFilterCacheKey(ProductFilterRequest filter) {
+        String slug = filter.getEffectiveCategorySlug();
+        String keyword = filter.getKeyword() != null ? filter.getKeyword().trim().toLowerCase(Locale.ROOT) : "";
+        String priceRange = filter.getPriceRange() != null ? filter.getPriceRange().trim().toLowerCase(Locale.ROOT) : "";
+        String ratingRange = filter.getRatingRange() != null ? filter.getRatingRange().trim().toLowerCase(Locale.ROOT) : "";
+        String sort = filter.getSort() != null ? filter.getSort().trim().toLowerCase(Locale.ROOT) : "bestselling";
+
+        return String.join("|",
+                String.valueOf(filter.getPage()),
+                String.valueOf(filter.getSize()),
+                String.valueOf(filter.getCategoryId()),
+                slug != null ? slug.toLowerCase(Locale.ROOT) : "",
+                keyword,
+                priceRange,
+                String.valueOf(filter.getMinPrice()),
+                String.valueOf(filter.getMaxPrice()),
+                ratingRange,
+                String.valueOf(filter.getMinRating()),
+                String.valueOf(filter.getMaxRating()),
+                String.valueOf(filter.getHasDiscount()),
+                String.valueOf(filter.getMinSoldCount()),
+                String.valueOf(filter.getBestSeller()),
+                sort
+        );
     }
 
     @Override
@@ -479,6 +247,11 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheNames.PRODUCTS_LIST, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_ID, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_SLUG, allEntries = true)
+    })
     public ProductAdminResponse createProduct(ProductCreateRequest request) {
         String name = request.getName().trim();
         String slug = (request.getSlug() != null && !request.getSlug().isBlank())
@@ -520,6 +293,11 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheNames.PRODUCTS_LIST, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_ID, key = "#id"),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_SLUG, allEntries = true)
+    })
     public ProductAdminResponse updateProduct(Long id, ProductUpdateRequest request) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy món ăn với ID: " + id));
@@ -567,6 +345,11 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheNames.PRODUCTS_LIST, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_ID, key = "#id"),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_SLUG, allEntries = true)
+    })
     public ProductAdminResponse updateProductAvailability(Long id, Boolean isAvailable) {
         if (isAvailable == null) {
             throw new IllegalArgumentException("Trạng thái hiển thị không được để trống");
@@ -584,6 +367,11 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = CacheNames.PRODUCTS_LIST, allEntries = true),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_ID, key = "#id"),
+            @CacheEvict(cacheNames = CacheNames.PRODUCT_DETAIL_BY_SLUG, allEntries = true)
+    })
     public void deleteProduct(Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy món ăn với ID: " + id));
