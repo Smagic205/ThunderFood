@@ -2,5 +2,7 @@
   "name": "@thunderfood/config",
   "version": "1.0.0",
   "private": true,
-  "main": "index.js"
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts"
 }

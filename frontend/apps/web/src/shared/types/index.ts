@@ -31,19 +31,7 @@ export interface Category {
   isActive: boolean;
 }
 
-export interface PaginationInfo {
-  page: number;
-  size: number;
-  totalElements: number;
-  totalPages: number;
-  hasNext: boolean;
-  hasPrevious: boolean;
-}
-
-export interface PageResponse<T> {
-  content: T[];
-  pagination: PaginationInfo;
-}
+export type { PaginationInfo, PageResponse } from '@thunderfood/types';
 
 export interface Product {
   id: number;

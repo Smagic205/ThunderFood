@@ -271,3 +271,9 @@ export function resolveApiBaseUrl(options: ResolveApiBaseUrlOptions = {}): strin
   const base = options.isProd ? '/api' : 'http://localhost:8080/api';
   return includeV1 ? `${base}/v1` : base;
 }
+
+export {
+  createAuthenticatedApiClient,
+  type AuthenticatedApiClientResult,
+  type CreateAuthenticatedApiClientOptions,
+} from './createApiClient';

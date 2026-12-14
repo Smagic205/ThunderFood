@@ -1,12 +1,8 @@
 import { create } from 'zustand';
-
-interface ForbiddenNotice {
-  id: string;
-  message: string;
-}
+import type { ForbiddenNoticeItem } from '@thunderfood/types';
 
 interface ForbiddenNoticeState {
-  notice: ForbiddenNotice | null;
+  notice: ForbiddenNoticeItem | null;
   showForbidden: (message: string) => void;
   dismiss: () => void;
 }
