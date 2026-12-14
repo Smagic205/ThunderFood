@@ -5,7 +5,7 @@ import { appQueryClient } from './shared/config/queryClient';
 import { router } from './app/router';
 import { ForbiddenNotice } from './shared/components/ui/ForbiddenNotice';
 import { ErrorBoundary } from './shared/components/ui/ErrorBoundary';
-import { useAuthStore } from './features/auth/store/authStore';
+import { useAuthStore } from './app/store/authStore';
 import { authApi } from './features/auth/api/auth';
 
 let staffBootstrapPromise: Promise<void> | null = null;

@@ -8,7 +8,7 @@ import { authApi } from '@/shared/api/authApi';
 import { getApiErrorMessage } from '@thunderfood/api';
 import { LOCKED_ACCOUNT_NOTICE_KEY } from '@/shared/api/axiosClient';
 import { GoogleAuthButton } from '@/shared/components/auth/GoogleAuthButton';
-import { loginSchema, type LoginFormValues } from './authSchemas';
+import { loginSchema, type LoginFormValues } from '../schemas/authSchemas';
 
 export const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false);

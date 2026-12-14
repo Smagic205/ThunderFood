@@ -7,7 +7,7 @@ import { useAuthStore } from '@/app/store/authStore';
 import { authApi } from '@/shared/api/authApi';
 import { getApiErrorMessage } from '@thunderfood/api';
 import { GoogleAuthButton } from '@/shared/components/auth/GoogleAuthButton';
-import { registerSchema, type RegisterFormValues } from './authSchemas';
+import { registerSchema, type RegisterFormValues } from '../schemas/authSchemas';
 
 export const RegisterPage = () => {
   const [showPassword, setShowPassword] = useState(false);

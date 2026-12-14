@@ -4,7 +4,7 @@ import {
   isOrderMarkedReviewed,
   markOrderReviewed,
   saveReviewedProductIds,
-} from '@/pages/account/reviewProgress';
+} from '@/features/account/utils/reviewProgress';
 
 describe('review progress persistence', () => {
   beforeEach(() => {

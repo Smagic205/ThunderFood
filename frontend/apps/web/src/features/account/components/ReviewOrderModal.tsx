@@ -5,7 +5,7 @@ import { orderApi, type OrderItemResponse } from '@/shared/api/orderApi';
 import { reviewApi } from '@/shared/api/reviewApi';
 import { useToastStore } from '@/shared/stores/toastStore';
 import { getErrorMessage, getErrorStatus } from '@thunderfood/api';
-import { getReviewedProductIds, markOrderReviewed, saveReviewedProductIds } from './reviewProgress';
+import { getReviewedProductIds, markOrderReviewed, saveReviewedProductIds } from '../utils/reviewProgress';
 
 interface ReviewOrderModalProps {
   orderId: number;

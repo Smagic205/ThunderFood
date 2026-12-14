@@ -26,8 +26,8 @@ import { paymentApi } from '@/shared/api/paymentApi';
 import { getErrorMessage } from '@thunderfood/api';
 import { useToastStore } from '@/shared/stores/toastStore';
 import { useAuthStore } from '@/app/store/authStore';
-import { ReviewOrderModal } from './ReviewOrderModal';
-import { isOrderMarkedReviewed } from './reviewProgress';
+import { ReviewOrderModal } from '../components/ReviewOrderModal';
+import { isOrderMarkedReviewed } from '../utils/reviewProgress';
 
 type OrderTab = 'ALL' | 'PENDING' | 'CONFIRMED' | 'SHIPPING' | 'DELIVERED' | 'CANCELLED';
 

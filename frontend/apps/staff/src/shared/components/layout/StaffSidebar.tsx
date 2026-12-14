@@ -1,6 +1,6 @@
 import { Link, NavLink } from 'react-router-dom';
 import { Zap, Receipt, Box, Truck, MessageSquare, Bell, LogOut } from 'lucide-react';
-import { useAuthStore } from '@/features/auth/store/authStore';
+import { useAuthStore } from '@/app/store/authStore';
 import { authApi } from '@/features/auth/api/auth';
 
 export const StaffSidebar = () => {

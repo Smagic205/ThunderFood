@@ -5,7 +5,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { OrdersPage } from '@/features/orders/pages/OrdersPage';
 import { staffOrderApi } from '@/features/orders/api/staffOrderApi';
 import { addressApi } from '@/shared/api/addressApi';
-import { useAuthStore } from '@/features/auth/store/authStore';
+import { useAuthStore } from '@/app/store/authStore';
 import { appQueryClient } from '@/shared/config/queryClient';
 
 vi.mock('@/features/orders/api/staffOrderApi', () => ({

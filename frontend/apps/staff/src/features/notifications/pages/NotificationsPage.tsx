@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, Bell, Check, CheckCheck, ChevronLeft, ChevronRight, Loader2, Truck } from 'lucide-react';
-import { useAuthStore } from '@/features/auth/store/authStore';
+import { useAuthStore } from '@/app/store/authStore';
 import { notificationApi, type StaffNotification } from '@/shared/api/notificationApi';
 
 const formatDate = (value: string) => {

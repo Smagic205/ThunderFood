@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Bell, Menu } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useAuthStore } from '@/features/auth/store/authStore';
+import { useAuthStore } from '@/app/store/authStore';
 import { notificationApi } from '@/shared/api/notificationApi';
 
 export const StaffHeader = () => {

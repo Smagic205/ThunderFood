@@ -1,7 +1,7 @@
 import { Outlet, Navigate } from 'react-router-dom';
 import { StaffSidebar } from './StaffSidebar';
 import { StaffHeader } from './StaffHeader';
-import { useAuthStore } from '@/features/auth/store/authStore';
+import { useAuthStore } from '@/app/store/authStore';
 import { Suspense, useEffect } from 'react';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 

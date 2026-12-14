@@ -1,5 +1,5 @@
 import { createAuthenticatedApiClient, resolveApiBaseUrl } from '@thunderfood/api';
-import { useAuthStore, type User } from '../../features/auth/store/authStore';
+import { useAuthStore, type User } from '@/app/store/authStore';
 import { useForbiddenNoticeStore } from '../stores/forbiddenNoticeStore';
 
 export const LOCKED_ACCOUNT_NOTICE_KEY = 'thunderfood_staff_locked_notice';

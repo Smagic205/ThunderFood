@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loginSchema, registerSchema } from '@/pages/auth/authSchemas';
+import { loginSchema, registerSchema } from '@/features/auth/schemas/authSchemas';
 
 const validRegistration = {
   name: 'Nguyễn Văn A',
