@@ -1,5 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 
+interface GoogleAccountsId {
+  initialize: (options: {
+    client_id: string;
+    callback: (response: { credential: string }) => Promise<void> | void;
+  }) => void;
+  renderButton: (parent: HTMLElement, options: Record<string, string>) => void;
+  prompt: () => void;
+}
+
+interface WindowWithGoogle extends Window {
+  google?: {
+    accounts?: {
+      id?: GoogleAccountsId;
+    };
+  };
+}
+
+const getGoogleIdSdk = (): GoogleAccountsId | undefined =>
+  (window as WindowWithGoogle).google?.accounts?.id;
+
 interface GoogleAuthButtonProps {
   onSuccess: (idToken: string) => Promise<void> | void;
   onError?: (errorMessage: string) => void;
@@ -23,13 +43,13 @@ export const GoogleAuthButton = ({
     let isMounted = true;
 
     const initAndRender = () => {
-      const google = (window as any).google;
-      if (google?.accounts?.id && containerRef.current) {
+      const googleId = getGoogleIdSdk();
+      if (googleId && containerRef.current) {
         if (!isMounted) return;
         setGsiReady(true);
 
         try {
-          google.accounts.id.initialize({
+          googleId.initialize({
             client_id: clientId,
             callback: async (response: { credential: string }) => {
               if (response.credential) {
@@ -44,7 +64,7 @@ export const GoogleAuthButton = ({
           if (containerRef.current) {
             containerRef.current.innerHTML = '';
 
-            google.accounts.id.renderButton(containerRef.current, {
+            googleId.renderButton(containerRef.current, {
               theme: 'outline',
               size: 'large',
               type: 'standard',
@@ -61,7 +81,7 @@ export const GoogleAuthButton = ({
                 iframe.style.borderRadius = '9999px';
                 iframe.style.overflow = 'hidden';
                 iframe.style.clipPath = 'inset(0 round 9999px)';
-                (iframe.style as any).WebkitMaskImage = '-webkit-radial-gradient(white, black)';
+                iframe.style.setProperty('-webkit-mask-image', '-webkit-radial-gradient(white, black)');
                 iframe.style.transform = 'translateZ(0)';
                 iframe.style.display = 'block';
               });
@@ -73,18 +93,18 @@ export const GoogleAuthButton = ({
           }
 
           // Kích hoạt thêm Google One Tap nếu trình duyệt hỗ trợ
-          google.accounts.id.prompt();
+          googleId.prompt();
         } catch (err) {
           console.error('Error rendering Google Sign-In button:', err);
         }
       }
     };
 
-    if ((window as any).google?.accounts?.id) {
+    if (getGoogleIdSdk()) {
       initAndRender();
     } else {
       const interval = setInterval(() => {
-        if ((window as any).google?.accounts?.id) {
+        if (getGoogleIdSdk()) {
           clearInterval(interval);
           initAndRender();
         }

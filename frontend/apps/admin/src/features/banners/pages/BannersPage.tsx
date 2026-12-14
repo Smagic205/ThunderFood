@@ -14,6 +14,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { bannersApi } from '../api/bannersApi';
+import { getErrorMessage } from '@thunderfood/api';
 import { BannerFormModal } from '../components/BannerFormModal';
 import { ConfirmDeleteBannerModal } from '../components/ConfirmDeleteBannerModal';
 import type { BannerItem, CreateBannerPayload, UpdateBannerPayload } from '../types';
@@ -49,8 +50,8 @@ export const BannersPage: React.FC = () => {
       setIsFormOpen(false);
       showToast('Đã thêm banner quảng cáo mới thành công!');
     },
-    onError: (err: any) => {
-      showToast(err?.message || 'Không thể tạo banner', 'error');
+    onError: (err: unknown) => {
+      showToast(getErrorMessage(err, 'Không thể tạo banner'), 'error');
     },
   });
 
@@ -63,8 +64,8 @@ export const BannersPage: React.FC = () => {
       setIsFormOpen(false);
       showToast('Cập nhật banner thành công!');
     },
-    onError: (err: any) => {
-      showToast(err?.message || 'Không thể cập nhật banner', 'error');
+    onError: (err: unknown) => {
+      showToast(getErrorMessage(err, 'Không thể cập nhật banner'), 'error');
     },
   });
 
@@ -75,8 +76,8 @@ export const BannersPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['admin-banners'] });
       showToast(`Đã ${updated.isActive ? 'bật' : 'tắt'} hiển thị banner thành công!`);
     },
-    onError: (err: any) => {
-      showToast(err?.message || 'Không thể đổi trạng thái banner', 'error');
+    onError: (err: unknown) => {
+      showToast(getErrorMessage(err, 'Không thể đổi trạng thái banner'), 'error');
     },
   });
 
@@ -88,8 +89,8 @@ export const BannersPage: React.FC = () => {
       setDeleteTarget(null);
       showToast('Đã xóa banner thành công!');
     },
-    onError: (err: any) => {
-      showToast(err?.message || 'Không thể xóa banner', 'error');
+    onError: (err: unknown) => {
+      showToast(getErrorMessage(err, 'Không thể xóa banner'), 'error');
     },
   });
 

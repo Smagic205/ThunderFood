@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Copy, FlaskConical, Loader2, QrCode, RefreshCw, X } from 'lucide-react';
 import { paymentApi, type SepayPaymentInfo } from '@/shared/api/paymentApi';
 import { useToastStore } from '@/shared/stores/toastStore';
+import { getErrorMessage } from '@thunderfood/api';
 
 interface SepayQrModalProps {
   orderId: number;
@@ -40,9 +41,9 @@ export const SepayQrModal: React.FC<SepayQrModalProps> = ({
           setIsPaid(true);
         }
       })
-      .catch((err: any) => {
+      .catch((err: unknown) => {
         if (!active) return;
-        setError(err?.message || 'Không thể tải thông tin thanh toán SePay');
+        setError(getErrorMessage(err, 'Không thể tải thông tin thanh toán SePay'));
       })
       .finally(() => {
         if (active) setIsLoading(false);
@@ -108,8 +109,8 @@ export const SepayQrModal: React.FC<SepayQrModalProps> = ({
         showToast('Mô phỏng thanh toán tiền ảo SePay Sandbox thành công!', 'success');
         onPaidSuccess?.();
       }
-    } catch (err: any) {
-      showToast(err?.message || 'Không thể mô phỏng thanh toán Sandbox', 'error');
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err, 'Không thể mô phỏng thanh toán Sandbox'), 'error');
     } finally {
       setIsSimulating(false);
     }

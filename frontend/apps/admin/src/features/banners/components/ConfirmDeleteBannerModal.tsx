@@ -6,7 +6,7 @@ interface ConfirmDeleteBannerModalProps {
   isOpen: boolean;
   banner: BannerItem | null;
   onClose: () => void;
-  onConfirm: () => Promise<any> | void;
+  onConfirm: () => Promise<unknown> | void;
   isDeleting?: boolean;
 }
 

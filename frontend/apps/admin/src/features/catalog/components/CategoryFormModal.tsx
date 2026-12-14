@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Link2, Loader2 } from 'lucide-react';
 import type { Category } from '../types';
+import { getErrorMessage } from '@thunderfood/api';
 
 interface CategoryFormModalProps {
   isOpen: boolean;
   category: Category | null;
   onClose: () => void;
-  onSave: (catData: Partial<Category>) => Promise<any> | void;
+  onSave: (catData: Partial<Category>) => Promise<unknown> | void;
   isSubmitting?: boolean;
 }
 
@@ -123,9 +124,9 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
         isActive,
       });
       onClose();
-    } catch (err: any) {
+    } catch (err: unknown) {
       // Giữ modal mở để người dùng chỉnh sửa và hiển thị lỗi từ backend
-      setError(err?.message || 'Không thể lưu danh mục. Vui lòng kiểm tra lại.');
+      setError(getErrorMessage(err, 'Không thể lưu danh mục. Vui lòng kiểm tra lại.'));
     } finally {
       setLocalSubmitting(false);
     }

@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, Check, Printer, Loader2, Tag } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
+import { getErrorMessage } from '@thunderfood/api';
 import {
   staffOrderApi,
   type StaffOrderDetail,
@@ -96,7 +97,7 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({
           {isError && (
             <div className="card card-p" style={{ background: '#FFF1F0', border: '1px solid #FFCCC7', marginBottom: '16px' }}>
               <p style={{ color: 'var(--c-red)', fontSize: '13px', margin: 0 }}>
-                Không thể tải chi tiết mới nhất: {(error as any)?.message || 'Lỗi kết nối'}
+                Không thể tải chi tiết mới nhất: {getErrorMessage(error, 'Lỗi kết nối')}
               </p>
             </div>
           )}

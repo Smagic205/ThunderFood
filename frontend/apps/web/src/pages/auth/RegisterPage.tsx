@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAuthStore } from '@/app/store/authStore';
 import { authApi } from '@/shared/api/authApi';
+import { getApiErrorMessage } from '@thunderfood/api';
 import { GoogleAuthButton } from '@/shared/components/auth/GoogleAuthButton';
 import { registerSchema, type RegisterFormValues } from './authSchemas';
 
@@ -76,7 +77,7 @@ export const RegisterPage = () => {
           name: response.user.fullName,
           fullName: response.user.fullName,
           phone: response.user.phone || '',
-          role: response.user.role as any,
+          role: response.user.role,
           avatarUrl: response.user.avatarUrl,
           authProvider: response.user.authProvider || 'GOOGLE',
           status: response.user.status || 'ACTIVE',
@@ -99,8 +100,8 @@ export const RegisterPage = () => {
       });
 
       navigate('/');
-    } catch (err: any) {
-      setApiError(err.response?.data?.message || 'Đăng ký/Đăng nhập Google thất bại');
+    } catch (err: unknown) {
+      setApiError(getApiErrorMessage(err, 'Đăng ký/Đăng nhập Google thất bại'));
     } finally {
       setIsLoading(false);
     }
@@ -138,7 +139,7 @@ export const RegisterPage = () => {
           email: response.user.email,
           name: response.user.fullName,
           phone: data.phone,
-          role: response.user.role as any,
+          role: response.user.role,
           avatarUrl: response.user.avatarUrl
         },
         response.token,
@@ -146,8 +147,8 @@ export const RegisterPage = () => {
       );
       
       navigate('/');
-    } catch (error: any) {
-      setApiError(error.response?.data?.message || 'Đã có lỗi xảy ra khi đăng ký');
+    } catch (error: unknown) {
+      setApiError(getApiErrorMessage(error, 'Đã có lỗi xảy ra khi đăng ký'));
     } finally {
       setIsLoading(false);
     }
@@ -161,8 +162,8 @@ export const RegisterPage = () => {
       const msg = await authApi.resendActivation(registeredEmail);
       setResendStatus(msg || 'Đã gửi lại email kích hoạt thành công!');
       setResendCooldown(60);
-    } catch (err: any) {
-      setResendStatus(err.response?.data?.message || 'Có lỗi khi gửi lại email kích hoạt.');
+    } catch (err: unknown) {
+      setResendStatus(getApiErrorMessage(err, 'Có lỗi khi gửi lại email kích hoạt.'));
     } finally {
       setIsResending(false);
     }

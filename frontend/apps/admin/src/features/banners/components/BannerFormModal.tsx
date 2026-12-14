@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Image as ImageIcon, Upload, Link2, Trash2, Loader2, AlertCircle, RefreshCw } from 'lucide-react';
 import { bannersApi } from '../api/bannersApi';
+import { getErrorMessage } from '@thunderfood/api';
 import type { BannerItem, CreateBannerPayload, UpdateBannerPayload } from '../types';
 
 interface BannerFormModalProps {
   isOpen: boolean;
   banner: BannerItem | null;
   onClose: () => void;
-  onSave: (payload: CreateBannerPayload | UpdateBannerPayload) => Promise<any> | void;
+  onSave: (payload: CreateBannerPayload | UpdateBannerPayload) => Promise<unknown> | void;
   isSubmitting?: boolean;
 }
 
@@ -73,8 +74,8 @@ export const BannerFormModal: React.FC<BannerFormModalProps> = ({
       const uploadedUrl = await bannersApi.uploadBannerImage(file);
       setImageUrl(uploadedUrl);
       setImgError(false);
-    } catch (err: any) {
-      setUploadError(err?.message || 'Không thể tải ảnh lên hệ thống lưu trữ');
+    } catch (err: unknown) {
+      setUploadError(getErrorMessage(err, 'Không thể tải ảnh lên hệ thống lưu trữ'));
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) {
@@ -115,8 +116,8 @@ export const BannerFormModal: React.FC<BannerFormModalProps> = ({
         isActive,
       });
       onClose();
-    } catch (err: any) {
-      setError(err?.message || 'Có lỗi xảy ra khi lưu banner');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Có lỗi xảy ra khi lưu banner'));
     }
   };
 

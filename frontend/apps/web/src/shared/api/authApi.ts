@@ -4,11 +4,11 @@ export interface User {
   id: number;
   email: string;
   fullName: string;
-  role: string;
+  role: 'CUSTOMER' | 'ADMIN' | 'STAFF' | 'SHIPPER';
   avatarUrl: string | null;
   phone?: string;
-  authProvider?: string;
-  status?: string;
+  authProvider?: 'LOCAL' | 'GOOGLE';
+  status?: 'ACTIVE' | 'LOCKED';
 }
 
 export interface AuthResponse {
@@ -25,6 +25,19 @@ export interface ApiResponse<T> {
   data: T;
 }
 
+export interface RegisterPayload {
+  fullName: string;
+  email: string;
+  phone?: string;
+  password: string;
+}
+
+export interface ResetPasswordPayload {
+  email: string;
+  otp: string;
+  newPassword: string;
+}
+
 export const authApi = {
   ensureCsrf: ensureCsrfToken,
 
@@ -33,7 +46,7 @@ export const authApi = {
     return response.data.data;
   },
 
-  register: async (data: any): Promise<AuthResponse> => {
+  register: async (data: RegisterPayload): Promise<AuthResponse> => {
     const response = await axiosClient.post<ApiResponse<AuthResponse>>('/v1/auth/register', data);
     return response.data.data;
   },
@@ -58,7 +71,7 @@ export const authApi = {
     return response.data.message;
   },
 
-  resetPassword: async (data: any): Promise<string> => {
+  resetPassword: async (data: ResetPasswordPayload): Promise<string> => {
     const response = await axiosClient.post<ApiResponse<string>>('/v1/auth/reset-password', data);
     return response.data.message;
   },

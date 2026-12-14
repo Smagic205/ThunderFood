@@ -1,4 +1,5 @@
 import { axiosClient } from '@/shared/api/axiosClient';
+import { getErrorMessage } from '@thunderfood/api';
 import { useAuthStore } from '@/app/store/authStore';
 import type { BannerItem, CreateBannerPayload, UpdateBannerPayload } from '../types';
 
@@ -88,8 +89,8 @@ export const bannersApi = {
         if (multiRes.data?.success && Array.isArray(multiRes.data.data) && multiRes.data.data[0]?.imageUrl) {
           return multiRes.data.data[0].imageUrl;
         }
-      } catch (err: any) {
-        const msg = err?.response?.data?.message || err?.message || 'Không thể tải ảnh lên hệ thống Cloudinary';
+      } catch (err: unknown) {
+        const msg = getErrorMessage(err, 'Không thể tải ảnh lên hệ thống Cloudinary');
         throw new Error(msg);
       }
     }

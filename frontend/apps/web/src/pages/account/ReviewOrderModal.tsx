@@ -4,6 +4,7 @@ import { AlertCircle, CheckCircle2, Loader2, Star, X } from 'lucide-react';
 import { orderApi, type OrderItemResponse } from '@/shared/api/orderApi';
 import { reviewApi } from '@/shared/api/reviewApi';
 import { useToastStore } from '@/shared/stores/toastStore';
+import { getErrorMessage, getErrorStatus } from '@thunderfood/api';
 import { getReviewedProductIds, markOrderReviewed, saveReviewedProductIds } from './reviewProgress';
 
 interface ReviewOrderModalProps {
@@ -13,9 +14,6 @@ interface ReviewOrderModalProps {
   onClose: () => void;
   onOrderReviewed: (orderId: number) => void;
 }
-
-const getErrorMessage = (error: any) =>
-  error?.response?.data?.message || error?.message || 'Không thể gửi đánh giá. Vui lòng thử lại.';
 
 const uniqueOrderItems = (items: OrderItemResponse[]) => {
   const byProduct = new Map<number, OrderItemResponse>();
@@ -78,9 +76,9 @@ export const ReviewOrderModal = ({ orderId, orderCode, userId, onClose, onOrderR
       });
       markProductReviewed(item.productId);
       showToast(`Đã gửi đánh giá cho ${item.productName}`, 'success');
-    } catch (error: any) {
-      const message = getErrorMessage(error);
-      if (error?.response?.status === 409 || /đã đánh giá|đánh giá.*rồi/i.test(message)) {
+    } catch (error: unknown) {
+      const message = getErrorMessage(error, 'Không thể gửi đánh giá. Vui lòng thử lại.');
+      if (getErrorStatus(error) === 409 || /đã đánh giá|đánh giá.*rồi/i.test(message)) {
         markProductReviewed(item.productId);
         showToast(`Món ${item.productName} đã được đánh giá trước đó`, 'info');
       } else {

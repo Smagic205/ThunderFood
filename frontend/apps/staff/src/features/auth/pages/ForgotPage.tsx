@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { authApi } from '../api/auth';
+import { getApiErrorMessage } from '@thunderfood/api';
 import { Zap, Mail, KeyRound, Lock, Eye, EyeOff, ArrowLeft, CheckCircle2 } from 'lucide-react';
 
 const PASSWORD_REGEX = /^(?=.*[A-Z])(?=.*[@#$%^&+=!_]).{8,64}$/;
@@ -42,8 +43,8 @@ export const ForgotPage = () => {
       setResendCooldown(60);
       setResendMessage('');
       setStep(2);
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Không thể gửi mã OTP. Vui lòng thử lại.');
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Không thể gửi mã OTP. Vui lòng thử lại.'));
     } finally {
       setLoading(false);
     }
@@ -58,8 +59,8 @@ export const ForgotPage = () => {
       await authApi.forgotPassword(email.trim());
       setResendCooldown(60);
       setResendMessage('Đã gửi lại mã OTP mới đến email của bạn.');
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Có lỗi khi gửi lại mã OTP.');
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Có lỗi khi gửi lại mã OTP.'));
     } finally {
       setLoading(false);
     }
@@ -90,8 +91,8 @@ export const ForgotPage = () => {
         newPassword,
       });
       setStep(3);
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Đặt lại mật khẩu thất bại. Vui lòng kiểm tra mã OTP.');
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Đặt lại mật khẩu thất bại. Vui lòng kiểm tra mã OTP.'));
     } finally {
       setLoading(false);
     }

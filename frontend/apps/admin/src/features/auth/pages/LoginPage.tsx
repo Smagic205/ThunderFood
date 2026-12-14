@@ -5,6 +5,7 @@ import { useAuthStore } from '@/app/store/authStore';
 import { authApi } from '@/shared/api/authApi';
 import { LOCKED_ACCOUNT_NOTICE_KEY } from '@/shared/api/axiosClient';
 import { sanitizeUrl } from '@/shared/utils/security';
+import { getApiErrorMessage } from '@thunderfood/api';
 
 export const LoginPage = () => {
   const navigate = useNavigate();
@@ -81,9 +82,11 @@ export const LoginPage = () => {
 
       login(data.user, data.token);
       navigate('/admin', { replace: true });
-    } catch (err: any) {
-      const message =
-        err.response?.data?.message || 'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.';
+    } catch (err: unknown) {
+      const message = getApiErrorMessage(
+        err,
+        'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.'
+      );
       setError(message);
     } finally {
       setIsLoading(false);

@@ -13,6 +13,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { customersApi } from '../api/customersApi';
+import { getErrorMessage } from '@thunderfood/api';
 import type { UserAdminItem, UserStatus } from '../types';
 
 export const CustomersPage: React.FC = () => {
@@ -62,8 +63,8 @@ export const CustomersPage: React.FC = () => {
       );
       setSelectedUser(null);
     },
-    onError: (err: any) => {
-      showToast(err?.message || 'Không thể cập nhật trạng thái người dùng', 'error');
+    onError: (err: unknown) => {
+      showToast(getErrorMessage(err, 'Không thể cập nhật trạng thái người dùng'), 'error');
     },
   });
 

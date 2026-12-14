@@ -17,6 +17,7 @@ import {
   Percent,
 } from 'lucide-react';
 import { settingsApi } from '../api/settingsApi';
+import { getErrorMessage } from '@thunderfood/api';
 import { EditShippingFeeModal } from '../components/EditShippingFeeModal';
 import type { SystemSetting, ServiceWard } from '../types';
 
@@ -90,8 +91,8 @@ export const SettingsPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['admin-settings'] });
       showToast('Cập nhật cấu hình hệ thống thành công!');
     },
-    onError: (err: any) => {
-      showToast(err?.message || 'Không thể lưu cài đặt hệ thống', 'error');
+    onError: (err: unknown) => {
+      showToast(getErrorMessage(err, 'Không thể lưu cài đặt hệ thống'), 'error');
     },
   });
 
@@ -103,8 +104,8 @@ export const SettingsPage: React.FC = () => {
       showToast(`Đã cập nhật phí ship cho phường ${updated.wardName} thành công!`);
       setEditingWard(null);
     },
-    onError: (err: any) => {
-      showToast(err?.message || 'Không thể cập nhật phí giao hàng', 'error');
+    onError: (err: unknown) => {
+      showToast(getErrorMessage(err, 'Không thể cập nhật phí giao hàng'), 'error');
     },
   });
 
@@ -115,8 +116,8 @@ export const SettingsPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['admin-wards'] });
       showToast(`Đã ${updated.isActive ? 'bật' : 'tắt'} phục vụ cho phường ${updated.wardName}!`);
     },
-    onError: (err: any) => {
-      showToast(err?.message || 'Không thể đổi trạng thái phục vụ', 'error');
+    onError: (err: unknown) => {
+      showToast(getErrorMessage(err, 'Không thể đổi trạng thái phục vụ'), 'error');
     },
   });
 
@@ -489,7 +490,7 @@ export const SettingsPage: React.FC = () => {
                 <select
                   value={activeFilter}
                   onChange={(e) => {
-                    setActiveFilter(e.target.value as any);
+                    setActiveFilter(e.target.value as 'ALL' | 'ACTIVE' | 'INACTIVE');
                     setWardPage(0);
                   }}
                   style={{

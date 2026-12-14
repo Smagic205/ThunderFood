@@ -10,6 +10,7 @@ import {
   Search,
 } from 'lucide-react';
 import { catalogApi } from '../api/catalogApi';
+import { getErrorMessage } from '@thunderfood/api';
 import { ProductTile } from '../components/ProductTile';
 import { CategoryFormModal } from '../components/CategoryFormModal';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
@@ -44,8 +45,8 @@ export const CategoriesPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
       showToast(editingCategory ? `Đã lưu danh mục “${saved.name}”` : `Đã thêm danh mục mới “${saved.name}”`);
     },
-    onError: (err: any) => {
-      showToast(err?.message || 'Không thể lưu danh mục', true);
+    onError: (err: unknown) => {
+      showToast(getErrorMessage(err, 'Không thể lưu danh mục'), true);
     },
   });
 
@@ -56,9 +57,9 @@ export const CategoriesPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
       showToast(vars.isActive ? 'Đã hiển thị danh mục trên thực đơn' : 'Đã ẩn danh mục khỏi thực đơn');
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
-      showToast(err?.message || 'Không thể cập nhật trạng thái danh mục', true);
+      showToast(getErrorMessage(err, 'Không thể cập nhật trạng thái danh mục'), true);
     },
   });
 
@@ -72,8 +73,8 @@ export const CategoriesPage: React.FC = () => {
         showToast(res.message || 'Không thể xóa danh mục này', true);
       }
     },
-    onError: (err: any) => {
-      showToast(err?.message || 'Lỗi khi xóa danh mục', true);
+    onError: (err: unknown) => {
+      showToast(getErrorMessage(err, 'Lỗi khi xóa danh mục'), true);
     },
   });
 

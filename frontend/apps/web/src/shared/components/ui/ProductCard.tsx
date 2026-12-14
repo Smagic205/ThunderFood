@@ -9,6 +9,7 @@ import { wishlistApi } from '@/shared/api/wishlistApi';
 import { productApi } from '@/shared/api/productApi';
 import { CACHE_TIME } from '@/shared/config/queryClient';
 import { useMyWishlist } from '@/shared/hooks/useMyWishlist';
+import { getErrorMessage } from '@thunderfood/api';
 
 import type { Product } from '@/shared/types';
 
@@ -47,8 +48,8 @@ export function ProductCard({ product: p }: { product: Product }) {
         setIsAdding(true);
         await addToCart(p.id, 1);
         showToast(`Đã thêm “${p.name}” vào giỏ hàng`, 'success');
-      } catch (err: any) {
-        showToast(err?.message || 'Không thể thêm vào giỏ', 'error');
+      } catch (err: unknown) {
+        showToast(getErrorMessage(err, 'Không thể thêm vào giỏ'), 'error');
       } finally {
         setIsAdding(false);
       }
@@ -70,8 +71,8 @@ export function ProductCard({ product: p }: { product: Product }) {
       const result = await wishlistApi.toggle(p.id);
       await queryClient.invalidateQueries({ queryKey: ['my-wishlist', user?.id] });
       showToast(result.message, 'success');
-    } catch (err: any) {
-      showToast(err?.response?.data?.message || err?.message || 'Không thể cập nhật món yêu thích', 'error');
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err, 'Không thể cập nhật món yêu thích'), 'error');
     } finally {
       setIsTogglingFavorite(false);
     }

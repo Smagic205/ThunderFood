@@ -5,6 +5,7 @@ import * as z from 'zod';
 import { Mail, KeyRound, Lock, EyeOff, Eye, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authApi } from '@/shared/api/authApi';
+import { getApiErrorMessage } from '@thunderfood/api';
 
 const step1Schema = z.object({
   email: z.string().min(1, 'Vui lòng nhập email').email('Email chưa đúng định dạng')
@@ -58,8 +59,8 @@ export const ForgotPage = () => {
       setEmail(data.email.trim());
       setResendCooldown(60);
       setStep(2);
-    } catch (error: any) {
-      setApiError(error.response?.data?.message || 'Có lỗi xảy ra, vui lòng thử lại');
+    } catch (error: unknown) {
+      setApiError(getApiErrorMessage(error, 'Có lỗi xảy ra, vui lòng thử lại'));
     } finally {
       setIsLoading(false);
     }
@@ -74,8 +75,8 @@ export const ForgotPage = () => {
       await authApi.forgotPassword(email);
       setResendCooldown(60);
       setResendMessage('Đã gửi lại mã OTP mới đến email của bạn.');
-    } catch (error: any) {
-      setApiError(error.response?.data?.message || 'Không thể gửi lại mã OTP, vui lòng thử lại');
+    } catch (error: unknown) {
+      setApiError(getApiErrorMessage(error, 'Không thể gửi lại mã OTP, vui lòng thử lại'));
     } finally {
       setIsLoading(false);
     }
@@ -91,8 +92,8 @@ export const ForgotPage = () => {
         newPassword: data.newPassword
       });
       setStep(3);
-    } catch (error: any) {
-      setApiError(error.response?.data?.message || 'Có lỗi xảy ra, vui lòng thử lại');
+    } catch (error: unknown) {
+      setApiError(getApiErrorMessage(error, 'Có lỗi xảy ra, vui lòng thử lại'));
     } finally {
       setIsLoading(false);
     }

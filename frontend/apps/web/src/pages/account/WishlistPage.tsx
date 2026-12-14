@@ -7,6 +7,7 @@ import { wishlistApi } from '@/shared/api/wishlistApi';
 import { myWishlistQueryKey, useMyWishlist } from '@/shared/hooks/useMyWishlist';
 import { useCartStore } from '@/shared/stores/cartStore';
 import { useToastStore } from '@/shared/stores/toastStore';
+import { getErrorMessage } from '@thunderfood/api';
 
 const PAGE_SIZE = 12;
 
@@ -28,7 +29,7 @@ export const WishlistPage = () => {
       await queryClient.invalidateQueries({ queryKey: myWishlistQueryKey(user?.id) });
       showToast('Đã xóa món khỏi danh sách yêu thích', 'success');
     },
-    onError: (error: any) => showToast(error?.response?.data?.message || error?.message || 'Không thể xóa món yêu thích', 'error'),
+    onError: (error: unknown) => showToast(getErrorMessage(error, 'Không thể xóa món yêu thích'), 'error'),
   });
 
   const products = wishlistQuery.data ?? [];
@@ -44,8 +45,8 @@ export const WishlistPage = () => {
       setAddingProductId(productId);
       await addToCart(productId, 1);
       showToast(`Đã thêm “${productName}” vào giỏ hàng`, 'success');
-    } catch (error: any) {
-      showToast(error?.message || 'Không thể thêm món vào giỏ hàng', 'error');
+    } catch (error: unknown) {
+      showToast(getErrorMessage(error, 'Không thể thêm món vào giỏ hàng'), 'error');
     } finally {
       setAddingProductId(null);
     }

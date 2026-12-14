@@ -23,6 +23,7 @@ import {
   type OrderTrackingResponse 
 } from '@/shared/api/orderApi';
 import { paymentApi } from '@/shared/api/paymentApi';
+import { getErrorMessage } from '@thunderfood/api';
 import { useToastStore } from '@/shared/stores/toastStore';
 import { useAuthStore } from '@/app/store/authStore';
 import { ReviewOrderModal } from './ReviewOrderModal';
@@ -105,8 +106,8 @@ export const OrdersPage: React.FC = () => {
       setPayingOrderId(orderId);
       const gateway = await paymentApi.initGatewayCheckout(orderId, window.location.origin);
       paymentApi.submitSepayCheckoutForm(gateway.checkoutUrl, gateway.fields);
-    } catch (err: any) {
-      showToast(err?.message || 'Không thể kết nối cổng thanh toán SePay', 'error');
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err, 'Không thể kết nối cổng thanh toán SePay'), 'error');
       setPayingOrderId(null);
     }
   };
@@ -139,8 +140,8 @@ export const OrdersPage: React.FC = () => {
       ]);
       setDetailData(orderRes);
       setTrackingData(trackRes);
-    } catch (err: any) {
-      showToast(err?.message || 'Không thể lấy thông tin chi tiết đơn hàng', 'error');
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err, 'Không thể lấy thông tin chi tiết đơn hàng'), 'error');
       setSelectedOrderId(null);
     } finally {
       setLoadingDetail(false);
@@ -167,8 +168,8 @@ export const OrdersPage: React.FC = () => {
       if (selectedOrderId === cancelOrderId) {
         handleOpenDetail(cancelOrderId);
       }
-    } catch (err: any) {
-      showToast(err?.message || 'Không thể hủy đơn hàng', 'error');
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err, 'Không thể hủy đơn hàng'), 'error');
     } finally {
       setIsCancelling(false);
     }

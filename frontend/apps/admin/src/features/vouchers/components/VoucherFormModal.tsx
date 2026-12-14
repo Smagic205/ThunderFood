@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { X, Loader2 } from 'lucide-react';
 import type { VoucherAdmin, VoucherPayload, VoucherType, DiscountType } from '../types';
+import { getErrorMessage } from '@thunderfood/api';
 
 interface VoucherFormModalProps {
   isOpen: boolean;
   voucher: VoucherAdmin | null;
   onClose: () => void;
-  onSave: (data: VoucherPayload) => Promise<any> | void;
+  onSave: (data: VoucherPayload) => Promise<unknown> | void;
   isSubmitting?: boolean;
 }
 
@@ -140,8 +141,8 @@ export const VoucherFormModal: React.FC<VoucherFormModalProps> = ({
         isActive,
       });
       onClose();
-    } catch (err: any) {
-      setError(err?.message || 'Không thể lưu voucher. Vui lòng kiểm tra lại.');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Không thể lưu voucher. Vui lòng kiểm tra lại.'));
     } finally {
       setLocalSubmitting(false);
     }

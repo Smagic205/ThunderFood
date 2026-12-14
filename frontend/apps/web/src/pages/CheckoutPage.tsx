@@ -22,6 +22,7 @@ import { addressApi, type CustomerAddress } from '@/shared/api/addressApi';
 import { voucherApi, type VoucherClientResponse } from '@/shared/api/voucherApi';
 import { orderApi, type CheckoutPreviewResponse, type PlaceOrderRequest } from '@/shared/api/orderApi';
 import { paymentApi } from '@/shared/api/paymentApi';
+import { getErrorMessage, getErrorStatus } from '@thunderfood/api';
 
 export const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
@@ -78,8 +79,8 @@ export const CheckoutPage: React.FC = () => {
       if (defaultAddr) {
         setSelectedAddressId(defaultAddr.id);
       }
-    } catch (err: any) {
-      showToast(err?.message || 'Không thể tải danh sách địa chỉ nhận hàng', 'error');
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err, 'Không thể tải danh sách địa chỉ nhận hàng'), 'error');
     } finally {
       setLoadingAddresses(false);
     }
@@ -117,9 +118,9 @@ export const CheckoutPage: React.FC = () => {
           setPreviewError(null);
         }
       })
-      .catch((err: any) => {
+      .catch((err: unknown) => {
         if (active) {
-          setPreviewError(err?.message || 'Không thể tính toán chi phí đơn hàng');
+          setPreviewError(getErrorMessage(err, 'Không thể tính toán chi phí đơn hàng'));
         }
       })
       .finally(() => {
@@ -169,8 +170,8 @@ export const CheckoutPage: React.FC = () => {
           const gateway = await paymentApi.initGatewayCheckout(order.id, window.location.origin);
           paymentApi.submitSepayCheckoutForm(gateway.checkoutUrl, gateway.fields);
           return;
-        } catch (gwErr: any) {
-          showToast(gwErr?.message || 'Đã tạo đơn nhưng không thể chuyển sang SePay. Bạn có thể thanh toán lại ở mục Đơn hàng.', 'error');
+        } catch (gwErr: unknown) {
+          showToast(getErrorMessage(gwErr, 'Đã tạo đơn nhưng không thể chuyển sang SePay. Bạn có thể thanh toán lại ở mục Đơn hàng.'), 'error');
           navigate('/account/orders');
           return;
         }
@@ -179,12 +180,13 @@ export const CheckoutPage: React.FC = () => {
       showToast('Đặt hàng thành công! Mã đơn: ' + order.orderCode, 'success');
       // Chuyển hướng sang trang quản lý đơn hàng
       navigate('/account/orders');
-    } catch (err: any) {
+    } catch (err: unknown) {
       // Nếu lỗi 4xx nghiệp vụ (chưa tạo đơn), đổi key mới; giữ nguyên key nếu lỗi mạng/5xx để retry an toàn
-      if (err?.response?.status && err.response.status >= 400 && err.response.status < 500) {
+      const status = getErrorStatus(err);
+      if (status && status >= 400 && status < 500) {
         idempotencyKeyRef.current = createIdempotencyKey();
       }
-      showToast(err?.message || 'Đặt hàng thất bại, vui lòng thử lại', 'error');
+      showToast(getErrorMessage(err, 'Đặt hàng thất bại, vui lòng thử lại'), 'error');
     } finally {
       setIsSubmitting(false);
     }

@@ -11,6 +11,7 @@ import { useAuthStore } from '@/app/store/authStore';
 import { useCartStore } from '@/shared/stores/cartStore';
 import { useToastStore } from '@/shared/stores/toastStore';
 import { useMyWishlist } from '@/shared/hooks/useMyWishlist';
+import { getErrorMessage } from '@thunderfood/api';
 
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -160,8 +161,8 @@ export function ProductDetailPage() {
       setIsAdding(true);
       await addToCart(product.id, quantity);
       showToast(`Đã thêm ${quantity} “${product.name}” vào giỏ hàng!`, 'success');
-    } catch (err: any) {
-      showToast(err?.message || 'Không thể thêm vào giỏ hàng', 'error');
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err, 'Không thể thêm vào giỏ hàng'), 'error');
     } finally {
       setIsAdding(false);
     }
@@ -187,8 +188,8 @@ export function ProductDetailPage() {
       setIsAdding(true);
       await addToCart(product.id, quantity);
       navigate('/cart');
-    } catch (err: any) {
-      showToast(err?.message || 'Không thể đặt món lúc này', 'error');
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err, 'Không thể đặt món lúc này'), 'error');
     } finally {
       setIsAdding(false);
     }
@@ -209,8 +210,8 @@ export function ProductDetailPage() {
         queryClient.invalidateQueries({ queryKey: ['product-detail', slug] }),
       ]);
       showToast(result.message, 'success');
-    } catch (err: any) {
-      showToast(err?.response?.data?.message || err?.message || 'Không thể cập nhật món yêu thích', 'error');
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err, 'Không thể cập nhật món yêu thích'), 'error');
     } finally {
       setIsTogglingFavorite(false);
     }

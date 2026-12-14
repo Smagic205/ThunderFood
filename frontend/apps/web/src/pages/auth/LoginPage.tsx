@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAuthStore } from '@/app/store/authStore';
 import { authApi } from '@/shared/api/authApi';
+import { getApiErrorMessage } from '@thunderfood/api';
 import { LOCKED_ACCOUNT_NOTICE_KEY } from '@/shared/api/axiosClient';
 import { GoogleAuthButton } from '@/shared/components/auth/GoogleAuthButton';
 import { loginSchema, type LoginFormValues } from './authSchemas';
@@ -94,8 +95,8 @@ export const LoginPage = () => {
       });
 
       navigate('/');
-    } catch (err: any) {
-      setApiError(err.response?.data?.message || 'Đăng nhập Google thất bại');
+    } catch (err: unknown) {
+      setApiError(getApiErrorMessage(err, 'Đăng nhập Google thất bại'));
     } finally {
       setIsLoading(false);
     }
@@ -108,8 +109,8 @@ export const LoginPage = () => {
       setResendStatus('');
       const msg = await authApi.resendActivation(unverifiedEmail);
       setResendStatus(msg || 'Đã gửi lại email kích hoạt! Vui lòng kiểm tra hòm thư của bạn.');
-    } catch (err: any) {
-      setResendStatus(err.response?.data?.message || 'Có lỗi khi gửi lại email kích hoạt.');
+    } catch (err: unknown) {
+      setResendStatus(getApiErrorMessage(err, 'Có lỗi khi gửi lại email kích hoạt.'));
     } finally {
       setIsResending(false);
     }
@@ -166,8 +167,8 @@ export const LoginPage = () => {
       });
       
       navigate('/');
-    } catch (error: any) {
-      const errorMsg = error.response?.data?.message || 'Đã có lỗi xảy ra khi đăng nhập';
+    } catch (error: unknown) {
+      const errorMsg = getApiErrorMessage(error, 'Đã có lỗi xảy ra khi đăng nhập');
       setApiError(errorMsg);
 
       // Nếu tài khoản chưa kích hoạt, lưu email để hỗ trợ gửi lại ngay tại chỗ

@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { staffsApi } from '../api/staffsApi';
+import { getErrorMessage } from '@thunderfood/api';
 import { CreateStaffModal } from '../components/CreateStaffModal';
 import type { StaffAccount, CreateStaffPayload } from '../types';
 
@@ -64,8 +65,8 @@ export const StaffsPage: React.FC = () => {
       setIsModalOpen(false);
       showToast(`Đã tạo tài khoản nhân viên “${newStaff.fullName}” (${newStaff.email}) thành công!`);
     },
-    onError: (err: any) => {
-      showToast(err?.message || 'Không thể tạo tài khoản nhân viên', 'error');
+    onError: (err: unknown) => {
+      showToast(getErrorMessage(err, 'Không thể tạo tài khoản nhân viên'), 'error');
     },
   });
 
@@ -80,8 +81,8 @@ export const StaffsPage: React.FC = () => {
       );
       setStatusTarget(null);
     },
-    onError: (err: any) => {
-      showToast(err?.message || 'Không thể cập nhật trạng thái nhân viên', 'error');
+    onError: (err: unknown) => {
+      showToast(getErrorMessage(err, 'Không thể cập nhật trạng thái nhân viên'), 'error');
     },
   });
 
@@ -94,8 +95,8 @@ export const StaffsPage: React.FC = () => {
       showToast(`Đã phân quyền vai trò nhân sự thành ${variables.role} thành công!`);
       setRoleTarget(null);
     },
-    onError: (err: any) => {
-      showToast(err?.message || 'Không thể cập nhật vai trò nhân viên', 'error');
+    onError: (err: unknown) => {
+      showToast(getErrorMessage(err, 'Không thể cập nhật vai trò nhân viên'), 'error');
     },
   });
 
@@ -280,7 +281,7 @@ export const StaffsPage: React.FC = () => {
             className="input"
             style={{ width: 'auto', minWidth: '170px', backgroundColor: '#1e2238', color: '#fff' }}
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as any)}
+            onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'INACTIVE')}
           >
             <option value="ALL" style={{ backgroundColor: '#1e2238', color: '#fff' }}>Tất cả trạng thái</option>
             <option value="ACTIVE" style={{ backgroundColor: '#1e2238', color: '#fff' }}>Đang hoạt động</option>
@@ -330,7 +331,7 @@ export const StaffsPage: React.FC = () => {
                     <div className="empty" style={{ padding: '40px' }}>
                       <AlertCircle size={32} style={{ color: 'var(--c-red)', marginBottom: '8px' }} />
                       <h3>Lỗi khi tải dữ liệu</h3>
-                      <p className="muted">{(error as any)?.message || 'Không thể kết nối đến máy chủ.'}</p>
+                      <p className="muted">{getErrorMessage(error, 'Không thể kết nối đến máy chủ.')}</p>
                       <button
                         className="btn btn-soft btn-sm"
                         style={{ marginTop: '12px' }}

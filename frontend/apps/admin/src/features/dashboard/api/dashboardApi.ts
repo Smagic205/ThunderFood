@@ -42,6 +42,30 @@ function getData<T>(response: ApiResponse<T>, fallbackMessage: string): T {
   return response.data;
 }
 
+interface DashboardSummaryDto {
+  revenueGrowthRate?: number | string;
+  pendingOrders?: number | string;
+  confirmedOrders?: number | string;
+  deliveringOrders?: number | string;
+  deliveredOrders?: number | string;
+  cancelledOrders?: number | string;
+  totalRevenue?: number | string;
+  totalOrders?: number | string;
+  newCustomersCount?: number | string;
+}
+
+interface RevenueChartPointDto {
+  label?: string;
+  revenue?: number | string;
+}
+
+interface TopProductDto {
+  productId?: number | string;
+  productName: string;
+  categoryName?: string | null;
+  soldQuantity?: number | string;
+}
+
 export const dashboardApi = {
   getDashboardData: async (range: TimeRange = 'day'): Promise<DashboardData> => {
     const period = getPeriod(range);
@@ -49,9 +73,9 @@ export const dashboardApi = {
     const summaryParams = range === 'day' ? { period: 'TODAY' } : dateParams;
 
     const [summaryRes, chartRes, topProductsRes, shippersRes] = await Promise.all([
-      axiosClient.get<ApiResponse<any>>('/admin/dashboard/summary', { params: summaryParams }),
-      axiosClient.get<ApiResponse<any[]>>('/admin/dashboard/revenue-chart', { params: dateParams }),
-      axiosClient.get<ApiResponse<any[]>>('/admin/dashboard/top-products', { params: { ...dateParams, limit: 5 } }),
+      axiosClient.get<ApiResponse<DashboardSummaryDto>>('/admin/dashboard/summary', { params: summaryParams }),
+      axiosClient.get<ApiResponse<RevenueChartPointDto[]>>('/admin/dashboard/revenue-chart', { params: dateParams }),
+      axiosClient.get<ApiResponse<TopProductDto[]>>('/admin/dashboard/top-products', { params: { ...dateParams, limit: 5 } }),
       axiosClient.get<ApiResponse<ShipperPerformanceItem[]>>('/admin/dashboard/shipper-performance', { params: dateParams }),
     ]);
 
@@ -69,7 +93,7 @@ export const dashboardApi = {
     const deliveredOrders = Number(summary.deliveredOrders ?? 0);
     const newCustomers = Number(summary.newCustomersCount ?? 0);
 
-    const topProducts: TopProductItem[] = products.map((product: any) => ({
+    const topProducts: TopProductItem[] = products.map((product) => ({
       id: Number(product.productId),
       name: product.productName,
       categoryName: product.categoryName || undefined,
@@ -104,8 +128,8 @@ export const dashboardApi = {
         },
       },
       revenueStats: {
-        labels: chartPoints.map((point: any) => String(point.label ?? '').slice(5)),
-        values: chartPoints.map((point: any) => Number((Number(point.revenue ?? 0) / 1_000_000).toFixed(2))),
+        labels: chartPoints.map((point) => String(point.label ?? '').slice(5)),
+        values: chartPoints.map((point) => Number((Number(point.revenue ?? 0) / 1_000_000).toFixed(2))),
         periodTotalText: period.label,
         unit: 'triệu ₫',
       },

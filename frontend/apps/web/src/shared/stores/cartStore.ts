@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { getErrorMessage } from '@thunderfood/api';
 import { cartApi, type CartResponse } from '../api/cartApi';
 
 interface CartState {
@@ -33,9 +34,9 @@ export const useCartStore = create<CartState>((set) => ({
         totalQuantity: cart.totalQuantity ?? 0,
         isLoading: false,
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       set({
-        error: err?.message || 'Không thể tải giỏ hàng',
+        error: getErrorMessage(err, 'Không thể tải giỏ hàng'),
         isLoading: false,
       });
     }
@@ -60,8 +61,8 @@ export const useCartStore = create<CartState>((set) => ({
         isAdding: false,
       });
       return true;
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Không thể thêm món vào giỏ hàng';
+    } catch (err: unknown) {
+      const msg = getErrorMessage(err, 'Không thể thêm món vào giỏ hàng');
       set({ error: msg, isAdding: false });
       throw new Error(msg);
     }
@@ -76,8 +77,8 @@ export const useCartStore = create<CartState>((set) => ({
         totalQuantity: updatedCart.totalQuantity ?? 0,
       });
       return true;
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Không thể cập nhật số lượng món';
+    } catch (err: unknown) {
+      const msg = getErrorMessage(err, 'Không thể cập nhật số lượng món');
       set({ error: msg });
       throw new Error(msg);
     }
@@ -92,8 +93,8 @@ export const useCartStore = create<CartState>((set) => ({
         totalQuantity: updatedCart.totalQuantity ?? 0,
       });
       return true;
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Không thể xóa món khỏi giỏ hàng';
+    } catch (err: unknown) {
+      const msg = getErrorMessage(err, 'Không thể xóa món khỏi giỏ hàng');
       set({ error: msg });
       throw new Error(msg);
     }
@@ -108,8 +109,8 @@ export const useCartStore = create<CartState>((set) => ({
         totalQuantity: 0,
       });
       return true;
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Không thể làm rỗng giỏ hàng';
+    } catch (err: unknown) {
+      const msg = getErrorMessage(err, 'Không thể làm rỗng giỏ hàng');
       set({ error: msg });
       throw new Error(msg);
     }

@@ -38,7 +38,53 @@ function requireData<T>(response: ApiResponse<T> | undefined, message: string): 
   return response.data;
 }
 
-function enrichCategory(raw: any): Category {
+interface RawCategoryDto {
+  id?: number | string;
+  name?: string;
+  slug?: string;
+  description?: string | null;
+  isActive?: boolean;
+}
+
+type RawProductImageDto =
+  | string
+  | {
+      url?: string;
+      imageUrl?: string;
+      isMain?: boolean;
+    };
+
+interface RawProductDto {
+  id?: number | string;
+  category?: {
+    id?: number | string;
+    name?: string;
+    slug?: string;
+  };
+  categoryId?: number | string;
+  categoryName?: string;
+  name?: string;
+  slug?: string;
+  price?: number | string;
+  discountPrice?: number | string | null;
+  stockQuantity?: number | string;
+  soldCount?: number | string;
+  soldCountDisplay?: string;
+  avgRating?: number | string;
+  ratingAverage?: number | string;
+  reviewCount?: number | string;
+  description?: string | null;
+  isAvailable?: boolean;
+  createdAt?: string;
+  images?: RawProductImageDto[];
+}
+
+interface UploadedImageDto {
+  imageUrl?: string;
+  url?: string;
+}
+
+function enrichCategory(raw: RawCategoryDto): Category {
   if (raw?.id == null || !raw.name || !raw.slug) {
     throw new Error('Dữ liệu danh mục từ máy chủ không hợp lệ');
   }
@@ -54,7 +100,7 @@ function enrichCategory(raw: any): Category {
   };
 }
 
-function enrichProduct(raw: any): Product {
+function enrichProduct(raw: RawProductDto): Product {
   const categoryId = raw?.category?.id ?? raw?.categoryId;
   if (raw?.id == null || categoryId == null || !raw.name) {
     throw new Error('Dữ liệu món ăn từ máy chủ không hợp lệ');
@@ -62,10 +108,12 @@ function enrichProduct(raw: any): Product {
 
   const images = Array.isArray(raw.images) ? raw.images : [];
   const imageUrls = images
-    .map((image: any) => (typeof image === 'string' ? image : image?.url ?? image?.imageUrl))
-    .filter((url: unknown): url is string => typeof url === 'string' && url.length > 0);
-  const primaryImage = images.find((image: any) => typeof image === 'object' && image?.isMain)?.url
-    ?? imageUrls[0];
+    .map((image) => (typeof image === 'string' ? image : image?.url ?? image?.imageUrl))
+    .filter((url): url is string => typeof url === 'string' && url.length > 0);
+  const mainImageObj = images.find(
+    (image): image is Exclude<RawProductImageDto, string> => typeof image === 'object' && Boolean(image?.isMain)
+  );
+  const primaryImage = mainImageObj?.url ?? mainImageObj?.imageUrl ?? imageUrls[0];
   const categorySlug = raw.category?.slug ?? '';
   const visual = CATEGORY_VISUALS[categorySlug] || DEFAULT_VISUAL;
 
@@ -94,7 +142,7 @@ function enrichProduct(raw: any): Product {
 
 export const catalogApi = {
   getCategories: async (): Promise<Category[]> => {
-    const res = await axiosClient.get<ApiResponse<any[]>>('/admin/categories');
+    const res = await axiosClient.get<ApiResponse<RawCategoryDto[]>>('/admin/categories');
     const data = requireData(res.data, 'Không thể tải danh sách danh mục');
     if (!Array.isArray(data)) throw new Error('Dữ liệu danh mục từ máy chủ không hợp lệ');
     return data.map(enrichCategory);
@@ -108,15 +156,15 @@ export const catalogApi = {
       isActive: categoryData.isActive ?? true,
     };
     const res = categoryData.id
-      ? await axiosClient.put<ApiResponse<any>>(`/admin/categories/${categoryData.id}`, payload)
-      : await axiosClient.post<ApiResponse<any>>('/admin/categories', payload);
+      ? await axiosClient.put<ApiResponse<RawCategoryDto>>(`/admin/categories/${categoryData.id}`, payload)
+      : await axiosClient.post<ApiResponse<RawCategoryDto>>('/admin/categories', payload);
     return enrichCategory(requireData(res.data, 'Không thể lưu danh mục'));
   },
 
   toggleCategoryActive: async (id: number, isActive: boolean): Promise<boolean> => {
-    const currentRes = await axiosClient.get<ApiResponse<any>>(`/admin/categories/${id}`);
+    const currentRes = await axiosClient.get<ApiResponse<RawCategoryDto>>(`/admin/categories/${id}`);
     const current = requireData(currentRes.data, 'Không tìm thấy danh mục');
-    const res = await axiosClient.put<ApiResponse<any>>(`/admin/categories/${id}`, {
+    const res = await axiosClient.put<ApiResponse<RawCategoryDto>>(`/admin/categories/${id}`, {
       name: current.name,
       slug: current.slug,
       description: current.description ?? '',
@@ -145,7 +193,7 @@ export const catalogApi = {
       priceDesc: { sortBy: 'price', direction: 'desc' },
     };
     const sort = sortMapping[params?.sort ?? 'bestSelling'] ?? sortMapping.bestSelling;
-    const res = await axiosClient.get<ApiResponse<PageData<any>>>('/admin/products', {
+    const res = await axiosClient.get<ApiResponse<PageData<RawProductDto>>>('/admin/products', {
       params: {
         page: Math.max(0, page - 1),
         size,
@@ -173,12 +221,12 @@ export const catalogApi = {
   },
 
   getProductById: async (id: number): Promise<Product> => {
-    const res = await axiosClient.get<ApiResponse<any>>(`/admin/products/${id}`);
+    const res = await axiosClient.get<ApiResponse<RawProductDto>>(`/admin/products/${id}`);
     return enrichProduct(requireData(res.data, 'Không tìm thấy món ăn'));
   },
 
   toggleProductAvailability: async (id: number, isAvailable: boolean): Promise<boolean> => {
-    const res = await axiosClient.patch<ApiResponse<any>>(`/admin/products/${id}/availability`, { isAvailable });
+    const res = await axiosClient.patch<ApiResponse<RawProductDto>>(`/admin/products/${id}/availability`, { isAvailable });
     const updated = enrichProduct(requireData(res.data, 'Không thể cập nhật trạng thái hiển thị món ăn'));
     return updated.isAvailable === isAvailable;
   },
@@ -189,12 +237,14 @@ export const catalogApi = {
     files.forEach((file) => formData.append('files', file));
     formData.append('folder', folder);
 
-    const res = await axiosClient.post<ApiResponse<any[]>>('/admin/upload/images', formData, {
+    const res = await axiosClient.post<ApiResponse<UploadedImageDto[]>>('/admin/upload/images', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
     const data = requireData(res.data, 'Không thể tải ảnh lên');
     if (!Array.isArray(data)) throw new Error('Dữ liệu ảnh tải lên không hợp lệ');
-    return data.map((item: any) => item.imageUrl || item.url).filter(Boolean);
+    return data
+      .map((item) => item.imageUrl || item.url)
+      .filter((url): url is string => Boolean(url));
   },
 
   saveProduct: async (productData: Partial<Product>): Promise<Product> => {
@@ -222,11 +272,11 @@ export const catalogApi = {
 
     try {
       const res = productData.id
-        ? await axiosClient.put<ApiResponse<any>>(`/admin/products/${productData.id}`, payload)
-        : await axiosClient.post<ApiResponse<any>>('/admin/products', payload);
+        ? await axiosClient.put<ApiResponse<RawProductDto>>(`/admin/products/${productData.id}`, payload)
+        : await axiosClient.post<ApiResponse<RawProductDto>>('/admin/products', payload);
       return enrichProduct(requireData(res.data, 'Không thể lưu món ăn'));
-    } catch (err: any) {
-      const responseData = err?.response?.data;
+    } catch (err: unknown) {
+      const responseData = (err as { response?: { data?: { data?: Record<string, string>; message?: string } } })?.response?.data;
       if (responseData?.data && typeof responseData.data === 'object') {
         const fieldErrors = Object.values(responseData.data).filter(Boolean);
         if (fieldErrors.length > 0) throw new Error(fieldErrors.join('; '));

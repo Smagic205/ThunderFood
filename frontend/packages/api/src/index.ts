@@ -196,6 +196,51 @@ export function extractRateLimitMessage(error: unknown): string | null {
   return 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít giây.';
 }
 
+interface HttpErrorShape {
+  message?: unknown;
+  response?: {
+    status?: unknown;
+    data?: {
+      message?: unknown;
+      error?: unknown;
+      code?: unknown;
+    };
+  };
+}
+
+export function getErrorStatus(error: unknown): number | undefined {
+  if (!error || typeof error !== 'object') return undefined;
+  const status = (error as HttpErrorShape).response?.status;
+  return typeof status === 'number' ? status : undefined;
+}
+
+export function getApiErrorMessage(error: unknown, fallback = 'Đã có lỗi xảy ra'): string {
+  if (error && typeof error === 'object') {
+    const responseMsg = (error as HttpErrorShape).response?.data?.message;
+    if (typeof responseMsg === 'string' && responseMsg.trim()) {
+      return responseMsg.trim();
+    }
+  }
+  return fallback;
+}
+
+export function getErrorMessage(error: unknown, fallback = 'Đã có lỗi xảy ra'): string {
+  if (typeof error === 'string' && error.trim()) {
+    return error.trim();
+  }
+  if (error && typeof error === 'object') {
+    const errObj = error as HttpErrorShape;
+    const responseMsg = errObj.response?.data?.message ?? errObj.response?.data?.error;
+    if (typeof responseMsg === 'string' && responseMsg.trim()) {
+      return responseMsg.trim();
+    }
+    if (typeof errObj.message === 'string' && errObj.message.trim()) {
+      return errObj.message.trim();
+    }
+  }
+  return fallback;
+}
+
 export interface ResolveApiBaseUrlOptions {
   viteApiUrl?: string;
   viteApiBaseUrl?: string;

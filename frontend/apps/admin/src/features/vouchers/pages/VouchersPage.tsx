@@ -16,6 +16,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { vouchersApi } from '../api/vouchersApi';
+import { getErrorMessage } from '@thunderfood/api';
 import { VoucherFormModal } from '../components/VoucherFormModal';
 import { ConfirmDeleteVoucherModal } from '../components/ConfirmDeleteVoucherModal';
 import type { VoucherAdmin, VoucherPayload, VoucherStatus } from '../types';
@@ -88,8 +89,8 @@ export const VouchersPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['admin-vouchers'] });
       showToast(`Đã tạo voucher mới “${newV.code}” thành công!`);
     },
-    onError: (err: any) => {
-      showToast(err?.message || 'Không thể tạo voucher', true);
+    onError: (err: unknown) => {
+      showToast(getErrorMessage(err, 'Không thể tạo voucher'), true);
     },
   });
 
@@ -99,8 +100,8 @@ export const VouchersPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['admin-vouchers'] });
       showToast(`Đã cập nhật voucher “${updated.code}” thành công!`);
     },
-    onError: (err: any) => {
-      showToast(err?.message || 'Không thể cập nhật voucher', true);
+    onError: (err: unknown) => {
+      showToast(getErrorMessage(err, 'Không thể cập nhật voucher'), true);
     },
   });
 
@@ -110,8 +111,8 @@ export const VouchersPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['admin-vouchers'] });
       showToast(`Đã ${v.isActive ? 'kích hoạt' : 'tạm ngưng'} mã “${v.code}”`);
     },
-    onError: (err: any) => {
-      showToast(err?.message || 'Không thể đổi trạng thái', true);
+    onError: (err: unknown) => {
+      showToast(getErrorMessage(err, 'Không thể đổi trạng thái'), true);
     },
   });
 
@@ -122,8 +123,8 @@ export const VouchersPage: React.FC = () => {
       showToast(res.message);
       setDeletingVoucher(null);
     },
-    onError: (err: any) => {
-      showToast(err?.message || 'Không thể xóa voucher', true);
+    onError: (err: unknown) => {
+      showToast(getErrorMessage(err, 'Không thể xóa voucher'), true);
     },
   });
 

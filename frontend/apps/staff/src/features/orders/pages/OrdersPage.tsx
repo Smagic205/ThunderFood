@@ -13,6 +13,7 @@ import { ConfirmOrderModal } from '../components/ConfirmOrderModal';
 import { CancelOrderModal } from '../components/CancelOrderModal';
 import { addressApi } from '@/shared/api/addressApi';
 import { DateRangePicker } from '@/shared/components/ui/DateRangePicker';
+import { getErrorMessage } from '@thunderfood/api';
 
 const STATUS_MAP: Record<string, string> = {
   PENDING: 'Chờ xác nhận',
@@ -158,8 +159,8 @@ export const OrdersPage = () => {
         message: `Đơn ${data.orderCode} đã xác nhận và gán vào gói ${data.packageCode || ''}`,
       });
     },
-    onError: (err: any) => {
-      const message = err.response?.data?.message || err.message || 'Xác nhận đơn thất bại';
+    onError: (err: unknown) => {
+      const message = getErrorMessage(err, 'Xác nhận đơn thất bại');
       setConfirmError(message);
     },
   });
@@ -167,7 +168,7 @@ export const OrdersPage = () => {
   // Mutation: Cancel order
   const cancelMutation = useMutation<
     StaffOrderDetail,
-    any,
+    unknown,
     { id: number; reason: string }
   >({
     mutationFn: ({ id, reason }) =>
@@ -182,8 +183,8 @@ export const OrdersPage = () => {
         message: `Đơn ${data.orderCode} đã được hủy thành công`,
       });
     },
-    onError: (err: any) => {
-      const message = err.response?.data?.message || err.message || 'Hủy đơn thất bại';
+    onError: (err: unknown) => {
+      const message = getErrorMessage(err, 'Hủy đơn thất bại');
       setNotification({
         type: 'error',
         message,
@@ -328,7 +329,7 @@ export const OrdersPage = () => {
                     <div className="empty" style={{ padding: '40px' }}>
                       <AlertCircle size={32} style={{ color: 'var(--c-red)', marginBottom: '8px' }} />
                       <h3>Lỗi khi tải đơn hàng</h3>
-                      <p className="muted">{(ordersError as any)?.message || 'Không thể kết nối đến máy chủ.'}</p>
+                      <p className="muted">{getErrorMessage(ordersError, 'Không thể kết nối đến máy chủ.')}</p>
                       <button className="btn btn-soft btn-sm" style={{ marginTop: '12px' }} onClick={() => refetchOrders()}>
                         Thử lại
                       </button>

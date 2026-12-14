@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { authApi } from '../api/auth';
+import { getApiErrorMessage } from '@thunderfood/api';
 import { LOCKED_ACCOUNT_NOTICE_KEY } from '@/shared/api/axiosClient';
 import { Zap, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 
@@ -57,8 +58,8 @@ export const LoginPage = () => {
       
       setAuth(authData.user, authData.token);
       navigate('/orders'); // Redirect to orders dashboard for staff
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.');
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.'));
     } finally {
       setLoading(false);
     }

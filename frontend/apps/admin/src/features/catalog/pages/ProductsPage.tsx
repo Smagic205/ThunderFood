@@ -12,6 +12,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { catalogApi } from '../api/catalogApi';
+import { getErrorMessage } from '@thunderfood/api';
 import { ProductTile } from '../components/ProductTile';
 import { ProductFormDrawer } from '../components/ProductFormDrawer';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
@@ -111,8 +112,8 @@ export const ProductsPage: React.FC = () => {
       showToast(editingProduct ? `Đã lưu thay đổi món “${saved.name}”` : `Đã thêm món mới “${saved.name}”`);
       setIsDrawerOpen(false);
     },
-    onError: (err: any) => {
-      showToast(err?.message || 'Có lỗi xảy ra khi lưu món ăn');
+    onError: (err: unknown) => {
+      showToast(getErrorMessage(err, 'Có lỗi xảy ra khi lưu món ăn'));
     },
   });
 
@@ -124,8 +125,8 @@ export const ProductsPage: React.FC = () => {
       showToast('Đã xóa món ăn khỏi thực đơn');
       setDeletingProduct(null);
     },
-    onError: (err: any) => {
-      showToast(err?.message || 'Không thể xóa món ăn');
+    onError: (err: unknown) => {
+      showToast(getErrorMessage(err, 'Không thể xóa món ăn'));
     },
   });
 
@@ -136,8 +137,8 @@ export const ProductsPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['admin-products'] });
       showToast(vars.isAvailable ? 'Đã hiển thị món trên cửa hàng' : 'Đã ẩn món khỏi thực đơn');
     },
-    onError: (err: any) => {
-      showToast(err?.message || 'Không thể cập nhật trạng thái món ăn');
+    onError: (err: unknown) => {
+      showToast(getErrorMessage(err, 'Không thể cập nhật trạng thái món ăn'));
     },
   });
 

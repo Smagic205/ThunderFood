@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Upload, Loader2 } from 'lucide-react';
 import type { Product, Category } from '../types';
 import { catalogApi } from '../api/catalogApi';
+import { getErrorMessage } from '@thunderfood/api';
 
 interface ProductFormDrawerProps {
   isOpen: boolean;
@@ -113,8 +114,8 @@ export const ProductFormDrawer: React.FC<ProductFormDrawerProps> = ({
       setIsUploading(true);
       const uploadedUrls = await catalogApi.uploadImages(filesToProcess);
       setImgs((prev) => [...prev, ...uploadedUrls].slice(0, 8));
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Không thể tải ảnh lên hệ thống lưu trữ Cloudinary';
+    } catch (err: unknown) {
+      const msg = getErrorMessage(err, 'Không thể tải ảnh lên hệ thống lưu trữ Cloudinary');
       setUploadError(msg);
     } finally {
       setIsUploading(false);

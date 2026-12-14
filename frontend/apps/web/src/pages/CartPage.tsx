@@ -15,6 +15,7 @@ import {
 import { useCartStore } from '@/shared/stores/cartStore';
 import { useToastStore } from '@/shared/stores/toastStore';
 import { useAuthStore } from '@/app/store/authStore';
+import { getErrorMessage } from '@thunderfood/api';
 
 const FREESHIP_THRESHOLD = 200000;
 const MAX_ITEM_QUANTITY = 20;
@@ -60,8 +61,8 @@ export const CartPage: React.FC = () => {
     try {
       setLoadingItemId(itemId);
       await updateQuantity(itemId, newQty);
-    } catch (err: any) {
-      showToast(err?.message || 'Không thể cập nhật số lượng', 'error');
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err, 'Không thể cập nhật số lượng'), 'error');
     } finally {
       setLoadingItemId(null);
     }
@@ -72,8 +73,8 @@ export const CartPage: React.FC = () => {
       setLoadingItemId(itemId);
       await removeItem(itemId);
       showToast(`Đã xóa “${productName}” khỏi giỏ hàng`, 'success');
-    } catch (err: any) {
-      showToast(err?.message || 'Không thể xóa món ăn', 'error');
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err, 'Không thể xóa món ăn'), 'error');
     } finally {
       setLoadingItemId(null);
     }
@@ -85,8 +86,8 @@ export const CartPage: React.FC = () => {
       await clearCart();
       setConfirmClearOpen(false);
       showToast('Đã làm rỗng giỏ hàng', 'success');
-    } catch (err: any) {
-      showToast(err?.message || 'Không thể làm rỗng giỏ hàng', 'error');
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err, 'Không thể làm rỗng giỏ hàng'), 'error');
     } finally {
       setIsClearingCart(false);
     }

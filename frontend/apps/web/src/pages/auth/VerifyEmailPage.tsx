@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { CheckCircle2, XCircle, Loader2, Mail, ArrowRight } from 'lucide-react';
 import { authApi } from '@/shared/api/authApi';
+import { getApiErrorMessage } from '@thunderfood/api';
 import { useAuthStore } from '@/app/store/authStore';
 
 export const VerifyEmailPage = () => {
@@ -34,7 +35,7 @@ export const VerifyEmailPage = () => {
               name: response.user.fullName,
               fullName: response.user.fullName,
               phone: response.user.phone || '',
-              role: response.user.role as any,
+              role: response.user.role,
               avatarUrl: response.user.avatarUrl,
               authProvider: response.user.authProvider || 'LOCAL',
               status: response.user.status || 'ACTIVE',
@@ -62,11 +63,11 @@ export const VerifyEmailPage = () => {
             navigate('/');
           }
         }, 3000);
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (!isMounted) return;
         setState('error');
         setErrorMessage(
-          err.response?.data?.message || 'Liên kết kích hoạt không hợp lệ hoặc đã hết hạn.'
+          getApiErrorMessage(err, 'Liên kết kích hoạt không hợp lệ hoặc đã hết hạn.')
         );
       }
     };
@@ -87,9 +88,9 @@ export const VerifyEmailPage = () => {
       setResendMessage('');
       const msg = await authApi.resendActivation(resendEmail.trim());
       setResendMessage(msg || 'Đã gửi lại email kích hoạt! Vui lòng kiểm tra hòm thư của bạn.');
-    } catch (err: any) {
+    } catch (err: unknown) {
       setResendMessage(
-        err.response?.data?.message || 'Có lỗi xảy ra khi gửi lại email kích hoạt.'
+        getApiErrorMessage(err, 'Có lỗi xảy ra khi gửi lại email kích hoạt.')
       );
     } finally {
       setIsResending(false);
